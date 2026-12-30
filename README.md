@@ -39,6 +39,7 @@ Reload any video tab that was already open.
 
 - Turn on subtitles and click a word. Close the panel (✕) to resume.
 - **Alt+D** (Option+D on Mac) opens or closes the panel.
+- **Alt+S** (Option+S on Mac) turns the second subtitles on or off, once you have chosen a language.
 - To look up any word, type it in the box at the top and press Enter or click **Search**. If a subtitle
   has a typo, click the word, correct it there and search again.
 - The subtitle language is detected from the subtitles. If it's wrong, choose the language at the
@@ -63,10 +64,26 @@ Import the file again whenever you have new words: existing cards are updated an
 Words you remove from the list stay in Anki until you delete them there. If Anki isn't in English, check
 that the note type in the import window is your language's version of "Basic".
 
+## Second subtitles
+
+On Netflix and YouTube you can show another language together with the first. Choose it in **Second
+subtitles** at the bottom of the panel, and next to it whether it goes under the first, above it, or at
+the top of the screen. The words to click are the ones in the first language.
+
+- The menu lists the subtitles the site has for that video, so it changes from title to title. Your
+  choice is remembered, and comes back when a video has that language.
+- **Netflix** may switch its own subtitles to the second language for a moment while it loads them.
+  They are hidden meanwhile.
+- **YouTube** only gives out its subtitles once its own (CC) are on. It can also translate them into
+  other languages, listed under "Translated by the site", but often refuses to.
+- Two languages can split a sentence differently, so the lines don't always match word for word.
+- On Netflix plans with adverts, the second subtitles may be out of step after a break.
+
 ## Subtitle appearance
 
 Click **Aa** at the bottom of the panel to change the text size, colours, background, font, edge, line
-spacing and height on the screen. Changes show straight away, and apply to all sites. **Reset** goes
+spacing and height on the screen. The first and second subtitles have their own settings; the second
+start out smaller and greyer, so that the first stand out. Changes show straight away, and apply to all sites. **Reset** goes
 back to the site's own size and position.
 
 ## How common a word is, and its level
@@ -104,6 +121,9 @@ Hugging Face.
 
 Add a small file in `sites/` (the fields are described in `sites/netflix.js`), its subtitle element to
 the first rule in `content.css`, and an entry under `content_scripts` in `manifest.json`.
+
+For second subtitles it also needs a script in `page/` that lists the site's subtitle tracks and loads
+one, like `page/netflix.js`, and `tracks: true` in its `sites/` file.
 
 Without a downloaded dictionary, looked-up words are sent to Wiktionary, which supplies the
 definitions (CC BY-SA). With one, only words it does not contain are sent.

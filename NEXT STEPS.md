@@ -12,28 +12,20 @@ Let the viewer change how the clickable subtitles look, on every site.
 - [x] A live preview, and a button to go back to the defaults
 - [x] Remember the settings, the same on all sites
 
-Settings are stored per subtitle line in `appearance.js`, ready for a second line. Still to do there: a
-form for the second line, and stacking the two lines together (`stackRows` in `content.js`).
+## 2. Dual subtitles (done)
 
-## 2. Dual subtitles
+Show a second language together with the first, from the site's own subtitle tracks.
 
-Show a second language together with the first.
-
-- [ ] Choose the second language, and turn it on or off quickly
-- [ ] Position: at the top of the screen, or line under line with the first
-- [ ] Its own appearance settings, with all the options from step 1
-- [ ] Defaults that keep a clear visual hierarchy: the first language stands out, and the second is
-      smaller and quieter but still easy to read
-- [ ] Decide whether words in the second language are clickable too
-
-**Find out:** where the second text comes from. Sites normally show one track at a time, so either:
-
-- [ ] Load the site's own second track. Best quality, but each site needs its own way to get it, and the
-      title must have that language. Try YouTube first, then Netflix.
-- [ ] Or translate the first line (step 4). Works for any title, but the quality is lower and the text
-      appears slightly late.
-
-Matching the two is the hard part: tracks in different languages often split sentences differently.
+- [x] Choose the second language, and turn it on or off quickly (Alt+S)
+- [x] Position: at the top of the screen, or line under line with the first (under or above it)
+- [x] Its own appearance settings, with all the options from step 1
+- [x] Defaults that keep a clear visual hierarchy: the second is smaller and greyer
+- [x] Words in the second language are not clickable: lookups follow the first language
+- [x] Netflix and YouTube tracks
+- [x] Tried on real Netflix and YouTube
+- [ ] Netflix plans with adverts: check whether the second line stays in step after a break
+- [ ] Prime Video and MUBI. Needs someone with a subscription to test it.
+- [ ] For titles without the language: translate the first line, if step 4 works out
 
 ## 3. Lookup on any other web page
 
@@ -72,12 +64,8 @@ Translate the full subtitle, not just a word. Only if it costs nothing and needs
 | Online services | Little to build | Free limits, usually an account, and subtitles leave the computer |
 
 Start with Bergamot, since Firefox is the main browser. Check its licence, its languages, and that it is
-fast enough for live subtitles: if so, it can also supply the second line in step 2.
-
-## Suggested order
-
-Settle the question in step 4 before starting step 2:
-if free translation works well, dual subtitles become possible on every site at once.
+fast enough for live subtitles: if so, it can also supply the second line in step 2 on sites and titles
+without a track in that language.
 
 ## Still open from earlier
 

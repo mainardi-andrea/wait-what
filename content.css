@@ -75,3 +75,11 @@ html.nfd-active .clpp-text-container { opacity: 0 !important; }
 #nfd-panel .nfd-value { width: 42px; text-align: right; }
 #nfd-panel .nfd-swatch { width: 24px; height: 24px; padding: 0; border: 1px solid #777; border-radius: 50%; }
 #nfd-panel .nfd-swatch[aria-pressed="true"] { box-shadow: 0 0 0 2px #141414, 0 0 0 4px #ffd54a; }
+#nfd-root .nfd-second { pointer-events: none; }
+#nfd-panel .nfd-preview { flex-direction: column; }
+#nfd-panel .nfd-sample + .nfd-sample { margin-top: 2px; }
+#nfd-panel .nfd-tabs { display: flex; gap: 6px; margin-bottom: 8px; }
+#nfd-panel .nfd-tab { flex: 1; background: #2b2b2b; border-radius: 4px; }
+#nfd-panel .nfd-tab[aria-pressed="true"] { background: #ffd54a; color: #111; font-weight: 600; }
+#nfd-panel .nfd-options select[aria-label^="Second"] { flex: 1; }
+#nfd-panel .nfd-dual-status { padding: 0 14px 10px; }

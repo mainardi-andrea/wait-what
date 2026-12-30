@@ -48,7 +48,8 @@
     el("div", { className: "nfd-options" }, languageSelect,
       el("label", {}, pauseBox, "Pause on click"), appearanceButton),
     el("div", { className: "nfd-options" }, offlineText, offlineButton));
-  const root = el("div", { id: "nfd-root" }, lines, panel);
+  const secondBox = el("div"); // holds the second line
+  const root = el("div", { id: "nfd-root" }, lines, secondBox, panel);
 
   function message(text) {
     body.replaceChildren(el("p", { textContent: text }));
@@ -59,6 +60,7 @@
     panel.hidden = false;
     queueSync();
     refreshOffline();
+    dual.refresh();
     if (!body.hasChildNodes()) message("Click a word in the subtitles, or type one above.");
   }
 
@@ -495,44 +497,95 @@
     return {
       top: Math.max(0, rect?.top ?? 0, site.topEdge?.() ?? 0),
       bottom: Math.min(window.innerHeight, rect?.bottom ?? Infinity),
+      left: rect?.left ?? 0,
       width: rect?.width ?? window.innerWidth,
     };
   }
 
-  // Resized rows would overlap where the site had them, so stack rows that belong together
-  // again. The edge nearest the top or bottom of the video stays put. Returns the new middles.
-  function stackRows(blocks, heights, area) {
+  // Resized rows would overlap where the site had them, and second subtitles need room, so stack
+  // rows that belong together again. The edge nearest the top or bottom of the video stays put.
+  // `second` is { height, position }, or null. Returns the new middles, the second line's last.
+  function stackRows(blocks, heights, area, second) {
     const left = (block) => (block.fromLeft ? block.x : block.x - block.width / 2);
     const groups = [];
     for (const i of [...blocks.keys()].sort((a, b) => blocks[a].y - blocks[b].y)) {
       const block = blocks[i];
-      const group = groups.find((rows) => {
+      const group = groups.find(({ rows }) => {
         const above = blocks[rows.at(-1)];
         return block.y - above.y < (block.height + above.height) * 0.8 && block.y > above.y
           && left(block) < left(above) + above.width && left(above) < left(block) + block.width;
       });
-      if (group) group.push(i); else groups.push([i]);
+      if (group) group.rows.push(i); else groups.push({ rows: [i] });
     }
+    for (const group of groups) {
+      const first = blocks[group.rows[0]];
+      const last = blocks[group.rows.at(-1)];
+      group.top = first.y - first.height / 2;
+      group.bottom = last.y + last.height / 2;
+      group.middle = (group.top + group.bottom) / 2;
+    }
+
+    const size = area.bottom - area.top;
+    const all = [...heights];
+    const extra = blocks.length; // the second line's place in `all`
     const middles = [];
-    for (const rows of groups) {
-      const first = blocks[rows[0]];
-      const last = blocks[rows.at(-1)];
-      const top = first.y - first.height / 2;
-      const bottom = last.y + last.height / 2;
-      const middle = (top + bottom) / 2;
-      const total = rows.reduce((sum, i) => sum + heights[i], 0);
-      let start = middle > (area.top + area.bottom) / 2 ? bottom - total : top;
-      start -= (area.bottom - area.top) * appearance.style.height / 100;
+    if (second) {
+      all.push(second.height);
+      const lowest = groups.toSorted((a, b) => b.middle - a.middle)[0];
+      if (lowest && second.position === "below") lowest.rows.push(extra);
+      if (lowest && second.position === "above") lowest.rows.unshift(extra);
+    }
+    let upperEnd = area.top + size * 0.04; // where a second line at the top can start
+    for (const { rows, top, bottom, middle } of groups) {
+      const total = rows.reduce((sum, i) => sum + all[i], 0);
+      const low = middle > (area.top + area.bottom) / 2;
+      let start = low ? bottom - total : top;
+      start -= size * appearance.styles.first.height / 100;
       // Keep it on the video, unless the page is scrolled so far that the subtitles are off it.
       if (middle > area.top && middle < area.bottom) {
         start = Math.max(area.top, Math.min(start, area.bottom - total));
       }
       for (const i of rows) {
-        middles[i] = start + heights[i] / 2;
-        start += heights[i];
+        middles[i] = start + all[i] / 2;
+        start += all[i];
       }
+      if (!low) upperEnd = Math.max(upperEnd, start);
+    }
+    if (second && middles[extra] === undefined) {
+      const highest = area.bottom - second.height;
+      const start = second.position === "top"
+        ? upperEnd - size * appearance.styles.second.height / 100
+        // Nothing in the first language right now: stay where the last second line was.
+        : highest - (secondGap ?? 0.08) * size;
+      middles[extra] = Math.max(area.top, Math.min(start, highest)) + second.height / 2;
+    } else if (second) {
+      secondGap = (area.bottom - middles[extra] - second.height / 2) / size;
     }
     return middles;
+  }
+
+  // ---------- Second subtitles ----------
+  const secondLine = el("div", { className: "nfd-line nfd-second", dir: "auto", hidden: true });
+  let secondGap = null; // from the bottom of the video, as part of its height
+  let firstSize = null; // the site's own text size, to scale the second line by
+  const secondText = () => {
+    const video = dual.active && biggestVideo((candidate) => candidate.offsetWidth > 0);
+    return video ? dual.textAt(video.currentTime) : "";
+  };
+
+  // Fills in the second line and returns its height. Between two subtitles the last one stays,
+  // invisible, so that the words above it don't jump up and down.
+  function drawSecond(text, area, freeWidth) {
+    const size = (firstSize ?? (area.bottom - area.top) * 0.045) * appearance.styles.second.size / 100;
+    secondLine.hidden = false;
+    secondLine.style.visibility = text ? "" : "hidden";
+    if (text) secondLine.textContent = text;
+    else if (!secondLine.textContent) secondLine.textContent = " ";
+    secondLine.style.fontSize = `${size}px`;
+    secondLine.style.maxWidth = `${Math.min(freeWidth, area.width) * 0.95}px`;
+    const half = secondLine.offsetWidth / 2;
+    secondLine.style.left = `${Math.max(half, Math.min(area.left + area.width / 2, freeWidth - half - 12))}px`;
+    return secondLine.offsetHeight;
   }
 
   function sync() {
@@ -546,6 +599,7 @@
       lastSignature = "";
       lines.replaceChildren();
       shownLines = [];
+      secondLine.hidden = true;
       return;
     }
     if (pressingWord) return; // a word that moves mid-click would lose the click
@@ -555,6 +609,11 @@
     if (!parent) return;
     if (root.parentNode !== parent) parent.append(root);
 
+    if (dual.switching) { // another language is on for a moment: hide it, and keep what we have
+      document.documentElement.classList.add("nfd-active");
+      return;
+    }
+
     const blocks = (site.wholeBlocks ? wholeBlocks() : textRows()).filter((block) => block.text);
 
     // With nothing readable (e.g. picture-based subtitles) leave the site's own visible.
@@ -562,15 +621,19 @@
 
     // Keep subtitles clear of the open panel.
     const freeWidth = window.innerWidth - panel.offsetWidth;
-    const area = appearance.movesRows ? videoArea() : null;
-    const signature = JSON.stringify([settings.language, blocks, freeWidth, appearance.style, area]);
+    const visibleArea = appearance.movesRows || dual.active ? videoArea() : null;
+    const area = visibleArea && visibleArea.bottom > visibleArea.top ? visibleArea : null;
+    const second = dual.active && area ? secondText() : null; // "" between two subtitles
+    if (blocks.length) firstSize = Math.max(...blocks.map((block) => block.size));
+    const signature = JSON.stringify([settings.language, blocks, freeWidth, appearance.styles, area,
+      second, dual.position]);
     if (signature === lastSignature) return;
     lastSignature = signature;
     renderLines(blocks);
     updateLanguage(blocks);
     shownLines.forEach(({ node }, i) => {
       const { x, y, size, fromLeft } = blocks[i];
-      const scaled = size * appearance.style.size / 100;
+      const scaled = size * appearance.styles.first.size / 100;
       node.classList.toggle("nfd-from-left", Boolean(fromLeft));
       node.style.top = `${y}px`;
       node.style.fontSize = `${scaled}px`;
@@ -581,9 +644,12 @@
       const anchor = Math.max(before, Math.min(x, freeWidth - (width - before) - 12));
       node.style.left = `${fromLeft ? anchor - before : anchor}px`;
     });
+    secondLine.hidden = second === null;
     if (area) {
-      const middles = stackRows(blocks, shownLines.map(({ node }) => node.offsetHeight), area);
+      const extra = second === null ? null : { height: drawSecond(second, area, freeWidth), position: dual.position };
+      const middles = stackRows(blocks, shownLines.map(({ node }) => node.offsetHeight), area, extra);
       shownLines.forEach(({ node }, i) => { node.style.top = `${middles[i]}px`; });
+      if (extra) secondLine.style.top = `${middles.at(-1)}px`;
     }
   }
 
@@ -595,8 +661,20 @@
   }
 
   const appearance = globalThis.nfdAppearance({
-    ext, el, onChange: () => { appearance.apply(lines); queueSync(); },
+    ext,
+    el,
+    onChange: () => { appearance.apply(lines, "first"); appearance.apply(secondBox, "second"); queueSync(); },
+    canMove: (line) => line === "first" || dual.position === "top", // otherwise it follows the first
   });
+  const dual = globalThis.nfdDual({ ext, el, site, onChange: queueSync });
+  secondBox.append(secondLine);
+  panel.lastChild.before(...dual.controls);
+  // Subtitle changes in the second language don't show up as changes to the page.
+  let lastSecond = "";
+  setInterval(() => {
+    const text = secondText();
+    if (text !== lastSecond) { lastSecond = text; queueSync(); }
+  }, 80);
 
   // ---------- Events ----------
   function handleClick(target) {
@@ -659,6 +737,12 @@
         event.preventDefault();
         event.stopImmediatePropagation();
         if (panel.hidden) { openPanel(); input.focus(); } else closePanel();
+        return;
+      }
+      if (type === "keydown" && event.altKey && event.code === "KeyS" && !event.repeat && root.isConnected) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        if (!dual.toggle() && panel.hidden) openPanel(); // nothing chosen yet: show where to choose
         return;
       }
       if (!(event.target instanceof Element) || !root.contains(event.target)) return;
