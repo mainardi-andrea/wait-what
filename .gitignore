@@ -1,0 +1,5 @@
+.DS_Store
+
+# Design tool for Claude Code, installed on each computer
+.claude/
+.impeccable/

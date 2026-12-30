@@ -23,16 +23,18 @@ html.nfd-active .clpp-text-container { opacity: 0 !important; }
 #nfd-root .nfd-word { pointer-events: auto; cursor: pointer; border-radius: 4px; }
 #nfd-root .nfd-second { pointer-events: none; }
 /* Yellow means one thing here: the word being looked up. */
-#nfd-root .nfd-word:hover, #nfd-root .nfd-word.nfd-lit { background: #ffd54a; color: #111; text-shadow: none; }
+#nfd-root .nfd-word:hover, #nfd-root .nfd-word.nfd-lit { background: #ffe629; color: #18191b; text-shadow: none; }
 
 #nfd-panel {
-  --ink: #18202c; --raised: #263142; --rule: #38465b; --text: #eef1f6; --quiet: #aab5c6;
-  --focus: #a9c8ff;
+  /* Radix Colors, dark: slate, with blue for actions and green for the level (radix-ui.com/colors, MIT). */
+  --ink: #18191b; --raised: #272a2d; --rule: #363a3f; --edge: #696e77; --text: #edeef0; --quiet: #b0b4ba;
+  --focus: #70b8ff; --focus-hover: #c2e6ff; --level: #3dd68c; --level-maybe: #2f7c57;
   position: absolute; top: 0; right: 0; bottom: 0; width: min(360px, 90vw);
   display: flex; flex-direction: column; pointer-events: auto; cursor: default;
   background: var(--ink); color: var(--text); font-size: 14px; line-height: 1.45; text-align: left;
-  color-scheme: dark;
+  color-scheme: dark; scrollbar-color: var(--edge) transparent;
 }
+#nfd-panel ::selection { background: #205d9e; color: var(--text); }
 
 /* ---------- Controls ---------- */
 #nfd-panel button {
@@ -58,6 +60,11 @@ html.nfd-active .clpp-text-container { opacity: 0 !important; }
 #nfd-panel .nfd-search:hover, #nfd-panel .nfd-save:hover, #nfd-panel .nfd-export:hover, #nfd-panel .nfd-reset:hover,
 #nfd-panel .nfd-appearance:hover, #nfd-panel .nfd-offline-button:hover { background: var(--rule); }
 
+#nfd-panel .nfd-appearance[aria-pressed="true"] { background: var(--text); color: var(--ink); }
+/* The one filled button: saving the word is what comes next. Quiet again once saved. */
+#nfd-panel .nfd-save[aria-pressed="false"] { background: var(--focus); color: var(--ink); font-weight: 600; }
+#nfd-panel .nfd-save[aria-pressed="false"]:hover { background: var(--focus-hover); }
+
 /* ---------- Search ---------- */
 #nfd-panel .nfd-bar { display: flex; gap: 6px; padding: 14px 12px 10px 20px; }
 #nfd-panel .nfd-bar input { flex: 1; min-width: 0; }
@@ -82,8 +89,8 @@ html.nfd-active .clpp-text-container { opacity: 0 !important; }
 #nfd-panel .nfd-level { margin-right: 10px; color: var(--text); font-weight: 600; white-space: nowrap; }
 #nfd-panel .nfd-level::before {
   content: ""; display: inline-block; width: 58px; height: 8px; margin-right: 8px;
-  background: linear-gradient(90deg, var(--text) calc(var(--nfd-steps) * 10px - 1px),
-    #7f8ca1 0 calc(var(--nfd-steps-end) * 10px - 1px), var(--rule) 0);
+  background: linear-gradient(90deg, var(--level) calc(var(--nfd-steps) * 10px - 1px),
+    var(--level-maybe) 0 calc(var(--nfd-steps-end) * 10px - 1px), var(--rule) 0);
   mask: repeating-linear-gradient(90deg, #000 0 8px, transparent 8px 10px);
 }
 #nfd-panel h3 { margin: 20px 0 6px; color: var(--quiet); font-weight: 600; font-size: 14px; }
@@ -144,20 +151,20 @@ html.nfd-active .clpp-text-container { opacity: 0 !important; }
 #nfd-panel .nfd-value { width: 40px; text-align: right; font-variant-numeric: tabular-nums; }
 #nfd-panel .nfd-tiles { grid-column: 2 / -1; display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
 #nfd-panel .nfd-tile, #nfd-panel .nfd-tile:hover {
-  height: 28px; padding: 0; background: var(--raised); box-shadow: inset 0 0 0 1px #64748c;
+  height: 28px; padding: 0; background: var(--raised); box-shadow: inset 0 0 0 1px var(--edge);
   color: var(--text); font-size: 15px; line-height: 28px; text-align: center;
 }
 #nfd-panel .nfd-tile:hover { box-shadow: inset 0 0 0 1px var(--text); }
 #nfd-panel .nfd-tile[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px var(--text); }
 #nfd-panel .nfd-tile-edge, #nfd-panel .nfd-tile-edge:hover {
-  --nfd-edge: #000; background: #a87f8c; color: #fff; font-weight: 600; text-shadow: 0 0 4px #000, 1px 1px 2px #000;
+  --nfd-edge: #000; background: var(--edge); color: #fff; font-weight: 600; text-shadow: 0 0 4px #000, 1px 1px 2px #000;
 }
 /* Browsers draw sliders very differently, so draw our own. */
 #nfd-panel input[type="range"] {
   appearance: none; width: 100%; height: 20px; margin: 0; background: none; cursor: pointer;
 }
-#nfd-panel input[type="range"]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: #64748c; }
-#nfd-panel input[type="range"]::-moz-range-track { height: 4px; border-radius: 2px; background: #64748c; }
+#nfd-panel input[type="range"]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--edge); }
+#nfd-panel input[type="range"]::-moz-range-track { height: 4px; border-radius: 2px; background: var(--edge); }
 #nfd-panel input[type="range"]::-webkit-slider-thumb {
   appearance: none; width: 16px; height: 16px; margin-top: -6px; border: 0; border-radius: 50%; background: var(--text);
 }

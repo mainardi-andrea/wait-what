@@ -90,6 +90,7 @@ Click **Appearance** at the bottom of the panel to change the text size, colours
 spacing and height on the screen. The first and second subtitles have their own settings; the second
 start out smaller and greyer, so that the first stand out. Changes show straight away, and apply to all
 sites. **Reset first** and **Reset second** undo the changes to that language.
+Click **Appearance** again to go back to the word you were reading.
 
 ## How common a word is, and its level
 

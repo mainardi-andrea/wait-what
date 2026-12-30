@@ -186,12 +186,36 @@
     body.scrollTop = 0;
   }
 
-  function showAppearance() {
+  // The appearance button opens its page, and pressed again goes back to what was there before.
+  let beforeAppearance = null;
+  const appearanceOpen = () => Boolean(body.querySelector(".nfd-preview"));
+
+  function toggleAppearance() {
+    if (appearanceOpen()) {
+      const before = beforeAppearance;
+      if (before.list) { showSaved(); return; } // it may have changed in another tab
+      if (before.pending) { lightWord(before.word); lookup(before.current.word, before.current); return; }
+      current = before.current;
+      body.replaceChildren(...before.nodes);
+      body.scrollTop = before.scroll;
+      lightWord(before.word);
+      refreshSaved();
+      return;
+    }
+    beforeAppearance = {
+      nodes: [...body.childNodes], scroll: body.scrollTop, word: litWord, current,
+      list: body.contains(filesNote),
+      pending: Boolean(current && !current.item), // still looking up, or it failed: try again
+    };
     requestId++;
     current = null;
+    lightWord(null);
     body.replaceChildren(...appearance.form());
     body.scrollTop = 0;
   }
+  // Every page of the panel replaces the last, so this keeps the button's state right.
+  new MutationObserver(() => appearanceButton.setAttribute("aria-pressed", String(appearanceOpen())))
+    .observe(body, { childList: true });
 
   function removeOrRestore(button) {
     const item = savedRows.get(button);
@@ -223,12 +247,12 @@
     if (!word) return;
     const id = ++requestId;
     openPanel();
-    if (!wanted) await detecting; // the first click may come before the language is known
-    if (id !== requestId) return;
-    const language = wanted ?? settings.language;
     current = { word, language: wanted, sentence };
     input.value = word;
     message("Looking up…");
+    if (!wanted) await detecting; // the first click may come before the language is known
+    if (id !== requestId) return;
+    const language = wanted ?? settings.language;
     let result;
     try {
       result = await ext.runtime.sendMessage({ type: "lookup", word, language, code: LANGUAGES[language] });
@@ -800,8 +824,7 @@
     } else if (target === offlineButton) {
       handleOfflineButton();
     } else if (target === appearanceButton) {
-      lightWord(null);
-      showAppearance();
+      toggleAppearance();
     } else if (appearance.click(target)) {
       // handled there
     } else if (target === searchButton) {
