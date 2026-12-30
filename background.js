@@ -1,6 +1,6 @@
 // Looks words up in a downloaded dictionary if there is one, otherwise in Wiktionary.
 // Only plain text (never HTML) is returned to the page.
-if (typeof importScripts === "function") importScripts("offline.js", "levels.js", "csv.js", "files.js"); // Chrome; Firefox lists them in the manifest
+if (typeof importScripts === "function") importScripts("offline.js", "levels.js", "languages.js", "cards.js", "files.js"); // Chrome; Firefox lists them in the manifest
 const ext = globalThis.browser ?? globalThis.chrome;
 const API = "https://en.wiktionary.org/api/rest_v1/page/definition/";
 const cache = new Map();
@@ -25,6 +25,13 @@ function toText(html) {
 function baseWord(html) {
   const link = html.match(/form-of-definition-link[\s\S]*?<a [^>]*title="([^"]+)"/);
   return link ? toText(link[1]) : null;
+}
+
+// Wiktionary gives examples as HTML, and usually also split into sentence and translation.
+function exampleOf(definition) {
+  const parsed = definition.parsedExamples?.[0];
+  const parts = [parsed?.example, parsed?.translation].filter(Boolean).map(toText).filter(Boolean);
+  return parts.join(" – ") || toText(definition.examples?.[0] ?? "");
 }
 
 function candidates(word, language) {
@@ -56,7 +63,7 @@ function parse(page, language) {
       senses: entry.definitions
         .map((d) => ({
           text: toText(d.definition),
-          example: toText(d.examples?.[0] ?? ""),
+          example: exampleOf(d),
           base: baseWord(d.definition),
         }))
         .filter((s) => s.text),

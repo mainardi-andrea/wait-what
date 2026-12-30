@@ -1,7 +1,7 @@
 // The saved words list. Kept in the extension's own storage on this computer.
 globalThis.nfdSavedWords = (ext, onChange) => {
-  let items = []; // newest first: { word, language, meaning, sentence, level, rank, date }
-  let files = {}; // { [language]: { name, error } }, written by files.js
+  let items = []; // newest first: { language, sentence, date } and the fields from cards.js
+  let files = {}; // { [language]: { csv, anki, error } }, written by files.js
   const same = (a) => (b) => a.word === b.word && a.language === b.language;
 
   function use(list) {
@@ -38,7 +38,6 @@ globalThis.nfdSavedWords = (ext, onChange) => {
     add: (item) => change((list) => [item, ...list.filter((old) => !same(item)(old))]
       .sort((a, b) => b.date - a.date)),
     remove: (item) => change((list) => list.filter((old) => !same(item)(old))),
-    toCsv: () => globalThis.nfdCsv(items),
     files: () => files,
   };
 };

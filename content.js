@@ -1,13 +1,7 @@
 (() => {
   const ext = globalThis.browser ?? globalThis.chrome;
   const site = globalThis.nfdSite; // from sites/*.js, see sites/netflix.js
-  const LANGUAGES = {
-    English: "en", Spanish: "es", French: "fr", German: "de", Italian: "it", Portuguese: "pt",
-    Dutch: "nl", Swedish: "sv", Danish: "da", "Norwegian Bokmål": "nb", Finnish: "fi",
-    Polish: "pl", Czech: "cs", Russian: "ru", Ukrainian: "uk", Turkish: "tr", Greek: "el",
-    Hungarian: "hu", Romanian: "ro", Arabic: "ar", Hebrew: "he", Hindi: "hi",
-    Japanese: "ja", Korean: "ko", Chinese: "zh",
-  };
+  const LANGUAGES = globalThis.nfdLanguages;
   // Approximate download sizes in MB.
   const DOWNLOAD_MB = {
     en: 112, es: 22, fr: 11, de: 17, it: 17, pt: 12, nl: 9, sv: 8, da: 3, nb: 4, fi: 44, pl: 22,
@@ -134,9 +128,10 @@
   const filesNote = el("div", { className: "nfd-note" });
   function refreshFiles() {
     const files = Object.entries(saved.files());
-    const names = files.filter(([, file]) => file.name && !file.error).map(([, file]) => file.name);
+    const names = files.filter(([, file]) => !file.error)
+      .flatMap(([, file]) => [file.csv, file.anki]).filter(Boolean);
     const failed = files.filter(([, file]) => file.error)
-      .map(([language, file]) => `Couldn't update the ${language} file: ${file.error}.`);
+      .map(([language, file]) => `Couldn't update the ${language} files: ${file.error}.`);
     filesNote.textContent = [
       names.length ? `Also kept in your Downloads folder, under “Wait What”: ${names.join(", ")}` : "",
       ...failed].filter(Boolean).join(" ");
@@ -150,18 +145,6 @@
     (saved.has(item) ? saved.remove(item) : saved.add({ ...item, date: Date.now() })).catch(storageFailed);
   }
 
-  function savedItem(result, language, sentence) {
-    const first = (entry) => entry.entries[0].senses[0].text;
-    return {
-      word: result.title,
-      language,
-      meaning: first(result) + (result.base ? ` (${result.base.title}: ${first(result.base)})` : ""),
-      sentence,
-      level: result.usage?.level ? `${result.usage.estimated ? "roughly " : ""}${result.usage.level}` : "",
-      rank: result.usage?.rank ?? "",
-    };
-  }
-
   function showSaved() {
     requestId++; // drop any lookup still under way
     current = null;
@@ -172,8 +155,9 @@
     }
     body.replaceChildren(
       el("div", { className: "nfd-heading" }, el("h2", { textContent: "Saved words" }),
-        el("button", { type: "button", className: "nfd-export", textContent: "Export",
-          title: "Save all languages as one CSV file, for a spreadsheet or Anki" })),
+        el("span", {},
+          exportButton("csv", "CSV", "Save all languages as one file, for a spreadsheet"), " ",
+          exportButton("anki", "Anki", "Save all languages as one file of Anki flashcards"))),
       filesNote,
       ...items.map((item) => {
         const word = el("button", { type: "button", className: "nfd-saved-word", textContent: item.word });
@@ -201,9 +185,17 @@
     }, storageFailed);
   }
 
-  function exportSaved() {
-    const url = URL.createObjectURL(new Blob([saved.toCsv()], { type: "text/csv" }));
-    el("a", { href: url, download: "saved-words.csv" }).click();
+  function exportButton(format, textContent, title) {
+    const button = el("button", { type: "button", className: "nfd-export", textContent, title });
+    button.dataset.format = format;
+    button.setAttribute("aria-label", `Export for ${format === "anki" ? "Anki" : "a spreadsheet"}`);
+    return button;
+  }
+
+  function exportSaved(name) {
+    const format = globalThis.nfdCards.formats[name];
+    const url = URL.createObjectURL(new Blob([format.write(saved.all())], { type: format.type }));
+    el("a", { href: url, download: format.fileName("saved-words") }).click();
     setTimeout(() => URL.revokeObjectURL(url), 60_000);
   }
 
@@ -239,7 +231,7 @@
       href: `https://en.wiktionary.org/wiki/${encodeURIComponent(result.title)}`,
       target: "_blank", rel: "noopener noreferrer", textContent: "Full entry on Wiktionary",
     });
-    current.item = savedItem(result, language, sentence);
+    current.item = { ...globalThis.nfdCards.fromResult(result), language, sentence };
     refreshSaved();
     body.replaceChildren(
       ...renderEntries(result, false),
@@ -530,7 +522,7 @@
     } else if (target.closest(".nfd-remove")) {
       removeOrRestore(target);
     } else if (target.closest(".nfd-export")) {
-      exportSaved();
+      exportSaved(target.dataset.format);
     } else if (target === saveButton) {
       toggleSaved();
     } else if (target === savedButton) {

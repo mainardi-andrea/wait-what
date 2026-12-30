@@ -42,13 +42,24 @@ Reload any video tab that was already open.
 - The subtitle language is detected from the subtitles. If it's wrong, choose the language at the
   bottom of the panel; choose **Auto-detect** to go back. Definitions are always in English.
 - Click **☆ Save** next to a word to keep it with its meaning and the subtitle it came from. The **★**
-  button at the top lists your saved words. **Export** saves them all as one CSV file for a
-  spreadsheet or Anki.
-- Saved words are also kept in one CSV file per language, such as `Downloads/Wait What/Spanish.csv`,
-  updated whenever you save or remove a word. Browsers don't let extensions write outside the
-  Downloads folder. The file is rewritten each time, so make a copy if you want to edit it. If the
-  extension's own list is lost, it starts a new file (`Spanish(1).csv`) and leaves the old one alone.
+  button at the top lists your saved words. **CSV** and **Anki** there save them all as one
+  file.
+- Saved words are also kept in two files per language, updated whenever you save or remove a word:
+  `Downloads/Wait What/Spanish.csv` for a spreadsheet, and `Spanish (Anki).txt` with flashcards. Both
+  have the definitions and example sentences from the dictionary, and the subtitle the word came from.
+  Browsers don't let extensions write outside the Downloads folder.
+- The files are rewritten each time, so make a copy if you want to edit one. If the
+  extension's own list is lost, it starts new files (`Spanish(1).csv`) and leaves the old ones alone.
   In Chrome, turn off "Ask where to save each file before downloading", or it will ask on every change.
+
+### Flashcards in Anki
+
+In Anki, choose **File > Import** and pick the `(Anki).txt` file. The front has the word and its
+subtitle, the back the definitions and examples. Cards go into a deck per language under "Wait What".
+
+Import the file again whenever you have new words: existing cards are updated and keep their progress.
+Words you remove from the list stay in Anki until you delete them there. If Anki isn't in English, check
+that the note type in the import window is your language's version of "Basic".
 
 ## How common a word is, and its level
 
