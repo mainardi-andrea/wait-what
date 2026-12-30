@@ -25,6 +25,7 @@
   const lines = el("div");
   const input = el("input", { type: "text", placeholder: "Look up a word" });
   input.setAttribute("aria-label", "Look up a word");
+  const searchButton = el("button", { type: "button", className: "nfd-search", textContent: "Search" });
   const closeButton = el("button", { type: "button", textContent: "✕", title: "Close (Esc)" });
   closeButton.setAttribute("aria-label", "Close dictionary");
   const savedButton = el("button", { type: "button", title: "Saved words" });
@@ -38,7 +39,7 @@
   const offlineText = el("span");
   const offlineButton = el("button", { type: "button", className: "nfd-offline-button" });
   const panel = el("div", { id: "nfd-panel", hidden: true },
-    el("div", { className: "nfd-bar" }, input, savedButton, closeButton),
+    el("div", { className: "nfd-bar" }, input, searchButton, savedButton, closeButton),
     body,
     recentBar,
     el("div", { className: "nfd-options" }, languageSelect,
@@ -224,7 +225,7 @@
       return;
     }
     if (!result.found) {
-      message(`No ${language} definition found for “${word}”. If the subtitles are in another language, change it below.`);
+      message(`No ${language} definition found for “${word}”. If it’s misspelled, correct it above and search again. If the subtitles are in another language, change it below.`);
       return;
     }
     const link = el("a", {
@@ -243,6 +244,26 @@
     recent.unshift(result.title);
     recent.length = Math.min(recent.length, 10);
     renderRecent();
+  }
+
+  // Whether one word could be a corrected spelling of the other (Levenshtein distance).
+  function isCorrection(a, b) {
+    let row = Array.from({ length: b.length + 1 }, (_, i) => i);
+    for (let i = 1; i <= a.length; i++) {
+      const next = [i];
+      for (let j = 1; j <= b.length; j++) {
+        next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      }
+      row = next;
+    }
+    return row[b.length] <= Math.max(1, Math.floor(Math.max(a.length, b.length) / 3));
+  }
+
+  function search() {
+    const word = input.value.trim().toLocaleLowerCase();
+    // Fixing a typo in a clicked word: it still belongs to the subtitle it came from.
+    const fixing = current?.sentence && isCorrection(word, current.word.toLocaleLowerCase());
+    lookup(input.value, fixing ? { sentence: current.sentence, language: current.language } : {});
   }
 
   // ---------- Offline dictionaries ----------
@@ -531,6 +552,8 @@
       lookup(target.textContent);
     } else if (target === offlineButton) {
       handleOfflineButton();
+    } else if (target === searchButton) {
+      search();
     } else if (target === closeButton) {
       closePanel();
     }
@@ -571,7 +594,7 @@
       if (type === "click") handleClick(event.target);
       if (type === "keydown" && event.key === "Escape") closePanel();
       if (type === "keydown" && event.key === "Enter" && event.target === input && !event.isComposing) {
-        lookup(input.value);
+        search();
       }
     }, { capture: true, passive: type === "wheel" || type.startsWith("touch") });
   }

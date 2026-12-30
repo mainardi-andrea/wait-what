@@ -38,7 +38,9 @@ Reload any video tab that was already open.
 ## Use
 
 - Turn on subtitles and click a word. Close the panel (✕) to resume.
-- **Alt+D** (Option+D on Mac) opens or closes the panel, where you can also type a word.
+- **Alt+D** (Option+D on Mac) opens or closes the panel.
+- To look up any word, type it in the box at the top and press Enter or click **Search**. If a subtitle
+  has a typo, click the word, correct it there and search again.
 - The subtitle language is detected from the subtitles. If it's wrong, choose the language at the
   bottom of the panel; choose **Auto-detect** to go back. Definitions are always in English.
 - Click **☆ Save** next to a word to keep it with its meaning and the subtitle it came from. The **★**
