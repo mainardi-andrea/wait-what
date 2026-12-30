@@ -1,2 +1,90 @@
-# wait-what
-Click any subtitles while watching videos to pause and see what it means.
+# Wait, What?
+
+Click a word in the subtitles to pause the video and see its definition in a side panel.
+
+Works on:
+
+- **Netflix**
+- **YouTube**, including auto-generated captions (`www.youtube.com`, not videos embedded in other sites)
+- **Prime Video** on primevideo.com, and on the `/gp/video/` pages of amazon.com, amazon.co.uk,
+  amazon.de and amazon.co.jp
+- **MUBI**
+
+Prime Video and MUBI have only been tested on mock pages, not on the real sites. If you have a
+subscription and something is wrong there, please open an issue.
+
+## Install
+
+**Chrome / Edge / Brave** (121+)
+1. Open `chrome://extensions` and turn on **Developer mode**.
+2. Click **Load unpacked** and choose this folder.
+
+Chrome may show a warning about `background.scripts`. That key is for Firefox and is harmless.
+
+**Firefox** (128+)
+1. Open `about:debugging#/runtime/this-firefox`.
+2. Click **Load Temporary Add-on** and choose `manifest.json`.
+3. If nothing happens on a site, open `about:addons`, select the extension, and allow that site
+   and wiktionary.org under **Permissions**.
+
+Firefox removes temporary add-ons when it restarts, **along with your saved words and downloaded
+dictionaries**. The files in `Downloads/Wait What/` stay, but can't be loaded back into the list. To
+keep everything, open `about:config` and set both `extensions.webextensions.keepStorageOnUninstall`
+and `extensions.webextensions.keepUuidOnUninstall` to `true`. A permanent install needs signing by
+Mozilla.
+
+Reload any video tab that was already open.
+
+## Use
+
+- Turn on subtitles and click a word. Close the panel (✕) to resume.
+- **Alt+D** (Option+D on Mac) opens or closes the panel, where you can also type a word.
+- The subtitle language is detected from the subtitles. If it's wrong, choose the language at the
+  bottom of the panel; choose **Auto-detect** to go back. Definitions are always in English.
+- Click **☆ Save** next to a word to keep it with its meaning and the subtitle it came from. The **★**
+  button at the top lists your saved words. **Export** saves them all as one CSV file for a
+  spreadsheet or Anki.
+- Saved words are also kept in one CSV file per language, such as `Downloads/Wait What/Spanish.csv`,
+  updated whenever you save or remove a word. Browsers don't let extensions write outside the
+  Downloads folder. The file is rewritten each time, so make a copy if you want to edit it. If the
+  extension's own list is lost, it starts a new file (`Spanish(1).csv`) and leaves the old one alone.
+  In Chrome, turn off "Ask where to save each file before downloading", or it will ask on every change.
+
+## How common a word is, and its level
+
+Under each word you see its place among the most used words in film and TV subtitles, and its language
+level from A1 (beginner) to C2.
+
+- **English and Swedish** levels come from published word lists.
+- **Other languages** have no list that may be freely shared, so the level is a rough range ("roughly
+  B1–B2") worked out from how common the word is. Checked against the English and Swedish lists, that
+  range is right a little over half the time, and rarely confuses beginner with advanced words.
+- **Japanese and Hindi** show how common a word is but no level: their lists are too small.
+
+The word lists are included, so this works offline. Their sources and licences are in
+[data/README.md](data/README.md).
+
+## Offline dictionaries
+
+Click **Download** at the bottom of the panel to store the dictionary for the selected language.
+Lookups are then instant and work without a connection; words missing from the download are still
+looked up online. Keep the video tab open until it finishes. **Remove** deletes it again.
+
+Downloads are Wiktionary data packaged by
+[wiktionary-to-yomitan](https://github.com/yomidevs/wiktionary-to-yomitan) (CC BY-SA 4.0), hosted on
+Hugging Face.
+
+## Limits
+
+- Language detection needs a line or two of subtitles, and can mix up very similar languages.
+- Picture-based subtitles can't be read, so they stay as normal, unclickable subtitles.
+- It relies on the names of each site's page elements. If a site renames them, update its file in
+  `sites/` and the rule at the top of `content.css` that hides the original subtitles.
+
+## Adding a site
+
+Add a small file in `sites/` (the fields are described in `sites/netflix.js`), its subtitle element to
+the first rule in `content.css`, and an entry under `content_scripts` in `manifest.json`.
+
+Without a downloaded dictionary, looked-up words are sent to Wiktionary, which supplies the
+definitions (CC BY-SA). With one, only words it does not contain are sent.
