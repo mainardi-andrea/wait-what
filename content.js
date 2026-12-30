@@ -872,6 +872,7 @@
       // A drag that began in the player (seek bar, volume) must still see its own end.
       if (!pressInRoot && ["pointerup", "mouseup", "touchend"].includes(type)) return;
       event.stopImmediatePropagation();
+      if (!event.isTrusted) return; // made by a script in the page, not by the viewer
       if (type === "click") handleClick(event.target);
       if (type === "keydown" && event.key === "Escape") closePanel();
       if (type === "keydown" && event.key === "Enter" && event.target === input && !event.isComposing) {

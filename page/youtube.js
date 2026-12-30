@@ -7,8 +7,8 @@
   const requested = new Map();
   new PerformanceObserver((entries) => {
     for (const { name } of entries.getEntries()) {
-      if (!name.includes("/api/timedtext")) continue;
-      const url = new URL(name);
+      const url = new URL(name, location.href);
+      if (url.origin !== location.origin || url.pathname !== "/api/timedtext") continue;
       requested.set(url.searchParams.get("v"), url);
     }
   }).observe({ type: "resource", buffered: true });
