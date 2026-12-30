@@ -63,6 +63,12 @@ Import the file again whenever you have new words: existing cards are updated an
 Words you remove from the list stay in Anki until you delete them there. If Anki isn't in English, check
 that the note type in the import window is your language's version of "Basic".
 
+## Subtitle appearance
+
+Click **Aa** at the bottom of the panel to change the text size, colours, background, font, edge, line
+spacing and height on the screen. Changes show straight away, and apply to all sites. **Reset** goes
+back to the site's own size and position.
+
 ## How common a word is, and its level
 
 Under each word you see its place among the most used words in film and TV subtitles, and its language

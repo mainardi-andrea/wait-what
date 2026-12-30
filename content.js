@@ -38,12 +38,15 @@
   const pauseBox = el("input", { type: "checkbox", checked: true });
   const offlineText = el("span");
   const offlineButton = el("button", { type: "button", className: "nfd-offline-button" });
+  const appearanceButton = el("button", { type: "button", className: "nfd-appearance", textContent: "Aa",
+    title: "Subtitle appearance" });
+  appearanceButton.setAttribute("aria-label", "Subtitle appearance");
   const panel = el("div", { id: "nfd-panel", hidden: true },
     el("div", { className: "nfd-bar" }, input, searchButton, savedButton, closeButton),
     body,
     recentBar,
     el("div", { className: "nfd-options" }, languageSelect,
-      el("label", {}, pauseBox, "Pause on click")),
+      el("label", {}, pauseBox, "Pause on click"), appearanceButton),
     el("div", { className: "nfd-options" }, offlineText, offlineButton));
   const root = el("div", { id: "nfd-root" }, lines, panel);
 
@@ -173,6 +176,13 @@
             ...(item.sentence ? [el("div", { className: "nfd-example", textContent: item.sentence })] : [])),
           remove);
       }));
+    body.scrollTop = 0;
+  }
+
+  function showAppearance() {
+    requestId++;
+    current = null;
+    body.replaceChildren(...appearance.form());
     body.scrollTop = 0;
   }
 
@@ -365,7 +375,7 @@
       const text = walker.currentNode;
       if (text.data.trim()) size = Math.max(size, parseFloat(getComputedStyle(text.parentElement).fontSize));
     }
-    return `${Math.round(size)}px`;
+    return Math.round(size);
   }
 
   function wholeBlocks() {
@@ -375,6 +385,8 @@
         text: readText(node).trim(),
         x: Math.round(rect.left + rect.width / 2),
         y: Math.round(rect.top + rect.height / 2),
+        width: Math.round(rect.width),
+        height: Math.round(rect.height),
         size: fontSize(node),
       };
     });
@@ -426,7 +438,9 @@
       fromLeft: row.fromLeft,
       x: Math.round(row.fromLeft ? row.left : (row.left + row.right) / 2),
       y: Math.round((row.top + row.bottom) / 2),
-      size: `${Math.max(14, Math.round(row.size))}px`,
+      width: Math.round(row.right - row.left),
+      height: Math.round(row.bottom - row.top),
+      size: Math.max(14, Math.round(row.size)),
     }));
   }
 
@@ -469,6 +483,58 @@
     for (const { node } of shownLines) if (!node.isConnected) lines.append(node);
   }
 
+  // Pages can hold several videos (previews, preloads); the one being watched is the biggest.
+  function biggestVideo(test) {
+    const area = (video) => video.offsetWidth * video.offsetHeight;
+    return [...document.querySelectorAll("video")].filter(test).sort((a, b) => area(b) - area(a))[0];
+  }
+
+  // The visible part of the video, or the window if there is no video element to go by.
+  function videoArea() {
+    const rect = biggestVideo((video) => video.offsetWidth > 0)?.getBoundingClientRect();
+    return {
+      top: Math.max(0, rect?.top ?? 0, site.topEdge?.() ?? 0),
+      bottom: Math.min(window.innerHeight, rect?.bottom ?? Infinity),
+      width: rect?.width ?? window.innerWidth,
+    };
+  }
+
+  // Resized rows would overlap where the site had them, so stack rows that belong together
+  // again. The edge nearest the top or bottom of the video stays put. Returns the new middles.
+  function stackRows(blocks, heights, area) {
+    const left = (block) => (block.fromLeft ? block.x : block.x - block.width / 2);
+    const groups = [];
+    for (const i of [...blocks.keys()].sort((a, b) => blocks[a].y - blocks[b].y)) {
+      const block = blocks[i];
+      const group = groups.find((rows) => {
+        const above = blocks[rows.at(-1)];
+        return block.y - above.y < (block.height + above.height) * 0.8 && block.y > above.y
+          && left(block) < left(above) + above.width && left(above) < left(block) + block.width;
+      });
+      if (group) group.push(i); else groups.push([i]);
+    }
+    const middles = [];
+    for (const rows of groups) {
+      const first = blocks[rows[0]];
+      const last = blocks[rows.at(-1)];
+      const top = first.y - first.height / 2;
+      const bottom = last.y + last.height / 2;
+      const middle = (top + bottom) / 2;
+      const total = rows.reduce((sum, i) => sum + heights[i], 0);
+      let start = middle > (area.top + area.bottom) / 2 ? bottom - total : top;
+      start -= (area.bottom - area.top) * appearance.style.height / 100;
+      // Keep it on the video, unless the page is scrolled so far that the subtitles are off it.
+      if (middle > area.top && middle < area.bottom) {
+        start = Math.max(area.top, Math.min(start, area.bottom - total));
+      }
+      for (const i of rows) {
+        middles[i] = start + heights[i] / 2;
+        start += heights[i];
+      }
+    }
+    return middles;
+  }
+
   function sync() {
     if (!site.watching()) {
       if (root.isConnected) {
@@ -496,21 +562,29 @@
 
     // Keep subtitles clear of the open panel.
     const freeWidth = window.innerWidth - panel.offsetWidth;
-    const signature = JSON.stringify([settings.language, blocks, freeWidth]);
+    const area = appearance.movesRows ? videoArea() : null;
+    const signature = JSON.stringify([settings.language, blocks, freeWidth, appearance.style, area]);
     if (signature === lastSignature) return;
     lastSignature = signature;
     renderLines(blocks);
     updateLanguage(blocks);
     shownLines.forEach(({ node }, i) => {
       const { x, y, size, fromLeft } = blocks[i];
+      const scaled = size * appearance.style.size / 100;
       node.classList.toggle("nfd-from-left", Boolean(fromLeft));
       node.style.top = `${y}px`;
-      node.style.fontSize = size;
-      node.style.maxWidth = `${freeWidth * 0.95}px`;
+      node.style.fontSize = `${scaled}px`;
+      node.style.maxWidth = `${Math.min(freeWidth, area?.width ?? Infinity) * 0.95}px`;
       const width = node.offsetWidth;
-      const before = fromLeft ? 0 : width / 2; // how much of the line is left of its x
-      node.style.left = `${Math.max(before, Math.min(x, freeWidth - (width - before) - 12))}px`;
+      // How much of the line is left of its x: only the edge of a background, or half of it.
+      const before = fromLeft ? parseFloat(getComputedStyle(node).paddingLeft) : width / 2;
+      const anchor = Math.max(before, Math.min(x, freeWidth - (width - before) - 12));
+      node.style.left = `${fromLeft ? anchor - before : anchor}px`;
     });
+    if (area) {
+      const middles = stackRows(blocks, shownLines.map(({ node }) => node.offsetHeight), area);
+      shownLines.forEach(({ node }, i) => { node.style.top = `${middles[i]}px`; });
+    }
   }
 
   let syncQueued = false;
@@ -520,19 +594,15 @@
     requestAnimationFrame(() => { syncQueued = false; sync(); });
   }
 
-  // ---------- Events ----------
-  // Pages can hold several videos (previews, preloads); the one being watched is the biggest.
-  function playingVideo() {
-    const area = (video) => video.offsetWidth * video.offsetHeight;
-    return [...document.querySelectorAll("video")]
-      .filter((video) => !video.paused)
-      .sort((a, b) => area(b) - area(a))[0];
-  }
+  const appearance = globalThis.nfdAppearance({
+    ext, el, onChange: () => { appearance.apply(lines); queueSync(); },
+  });
 
+  // ---------- Events ----------
   function handleClick(target) {
     if (target.closest(".nfd-word")) {
       if (settings.pause) {
-        const video = playingVideo();
+        const video = biggestVideo((candidate) => !candidate.paused);
         if (video) { video.pause(); paused = { video, id: site.videoId?.() }; }
       }
       const sentence = shownLines.map((line) => line.text).join(" ").replace(/\s+/g, " ");
@@ -552,6 +622,10 @@
       lookup(target.textContent);
     } else if (target === offlineButton) {
       handleOfflineButton();
+    } else if (target === appearanceButton) {
+      showAppearance();
+    } else if (appearance.click(target)) {
+      // handled there
     } else if (target === searchButton) {
       search();
     } else if (target === closeButton) {

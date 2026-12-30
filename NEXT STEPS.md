@@ -2,23 +2,18 @@
 
 The next features, in order. Boxes marked **Find out** are questions to settle before building.
 
-## 1. Subtitle appearance
+## 1. Subtitle appearance (done)
 
 Let the viewer change how the clickable subtitles look, on every site.
 
-- [ ] Text size: smaller or bigger than the site's own size, as a percentage (100% = default)
-- [ ] Background: none, or a colour with adjustable opacity
-- [ ] Also: text colour, font, bold, outline or shadow, space between lines, height on the screen
-- [ ] A live preview, and a button to go back to the defaults
-- [ ] Remember the settings, the same on all sites
+- [x] Text size: smaller or bigger than the site's own size, as a percentage (100% = default)
+- [x] Background: none, or a colour with adjustable opacity
+- [x] Also: text colour, font, bold, outline or shadow, space between lines, height on the screen
+- [x] A live preview, and a button to go back to the defaults
+- [x] Remember the settings, the same on all sites
 
-Notes:
-
-- The subtitles are already drawn by us (`renderLines` in `content.js`), so this is mostly styling and
-  settings. No new permissions.
-- Bigger text must not overlap: rows are placed one by one where the site had them, so they will need
-  to be spaced by their new size.
-- Store the settings per subtitle line (first, second), so that dual subtitles can reuse them.
+Settings are stored per subtitle line in `appearance.js`, ready for a second line. Still to do there: a
+form for the second line, and stacking the two lines together (`stackRows` in `content.js`).
 
 ## 2. Dual subtitles
 
@@ -81,7 +76,7 @@ fast enough for live subtitles: if so, it can also supply the second line in ste
 
 ## Suggested order
 
-Step 1 comes first because step 2 builds on it. Settle the question in step 4 before starting step 2:
+Settle the question in step 4 before starting step 2:
 if free translation works well, dual subtitles become possible on every site at once.
 
 ## Still open from earlier
