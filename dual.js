@@ -1,12 +1,12 @@
 // Second subtitles: finds the site's other subtitle tracks, loads the one in the chosen language,
 // and knows what it says at a given moment. content.js draws it.
 globalThis.nfdDual = ({ ext, el, site, onChange }) => {
-  const POSITIONS = { below: "Under the first", above: "Above the first", top: "Top of the screen" };
+  const POSITIONS = { lines: "Line by line", under: "Under the first", above: "Above the first", top: "At the top" };
   const RANK = ["subtitles", "captions", "automatic", "translated"]; // best first
   const TRIES = 3;
 
   // language "" means off; `last` is what to turn back on
-  let choice = { language: "", position: "below", last: "" };
+  let choice = { language: "", position: "lines", last: "" };
   let listed = { video: "", tracks: [] };
   let loaded = null; // { key, cues }
   let failed = { key: "", count: 0, error: "" };
@@ -105,7 +105,7 @@ globalThis.nfdDual = ({ ext, el, site, onChange }) => {
       .map((language) => ({ ...trackFor(language) }))
       .sort((a, b) => a.name.localeCompare(b.name));
     const translated = languages.filter((track) => track.kind === "translated");
-    const off = el("option", { value: "", textContent: site.tracks ? "Second subtitles: off" : "Second subtitles: not on this site yet" });
+    const off = el("option", { value: "", textContent: site.tracks ? "Off" : "Not on this site yet" });
     languageSelect.replaceChildren(off, ...languages.filter((track) => track.kind !== "translated").map(option));
     if (translated.length) {
       languageSelect.append(el("optgroup", { label: "Translated by the site" }, ...translated.map(option)));
@@ -153,7 +153,7 @@ globalThis.nfdDual = ({ ext, el, site, onChange }) => {
   setInterval(refresh, 2000);
 
   return {
-    controls: [el("div", { className: "nfd-options" }, languageSelect, positionSelect), status],
+    controls: [el("div", { className: "nfd-options" }, el("span", { className: "nfd-label", textContent: "Second" }), languageSelect, positionSelect), status],
     refresh,
     // Returns false when no language has been chosen yet.
     toggle() {

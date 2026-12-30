@@ -24,9 +24,9 @@ globalThis.nfdAppearance = ({ ext, el, onChange, canMove }) => {
   const EDGES = { shadow: ["Shadow", ""], outline: ["Outline", outline], none: ["None", "none"] };
   const SLIDERS = {
     size: ["Text size", 50, 250, 10, "%"],
-    opacity: ["Background strength", 10, 100, 5, "%"],
+    opacity: ["Background strength", 10, 100, 5, "%", "Strength"],
     spacing: ["Line spacing", 100, 200, 10, "%"],
-    height: ["Move up or down", -20, 60, 2, "%"],
+    height: ["Move up or down", -20, 60, 2, "%", "Move up"],
   };
 
   const styles = { first: { ...DEFAULTS.first }, second: { ...DEFAULTS.second } };
@@ -75,16 +75,16 @@ globalThis.nfdAppearance = ({ ext, el, onChange, canMove }) => {
   }
 
   function row(label, ...controls) {
-    return el("div", { className: "nfd-setting" }, el("span", { textContent: label }), el("div", {}, ...controls));
+    return el("div", { className: "nfd-setting" }, el("span", { textContent: label }), ...controls);
   }
 
   function slider(key) {
-    const [label, min, max, step, unit] = SLIDERS[key];
+    const [label, min, max, step, unit, short = label] = SLIDERS[key];
     const input = el("input", { type: "range", min, max, step });
     input.setAttribute("aria-label", label);
     const value = el("span", { className: "nfd-value" });
     input.addEventListener("input", () => change({ [key]: Number(input.value) }));
-    const node = row(label, input, value);
+    const node = row(short, input, value);
     refreshers.push(() => {
       const style = styles[line];
       input.value = style[key];
@@ -95,26 +95,58 @@ globalThis.nfdAppearance = ({ ext, el, onChange, canMove }) => {
     return node;
   }
 
-  function choice(key, label, options) {
-    const select = el("select", {}, ...Object.entries(options).map(([value, [name]]) =>
-      el("option", { value, textContent: name })));
-    select.setAttribute("aria-label", label);
-    select.addEventListener("change", () => change({ [key]: select.value }));
-    refreshers.push(() => { select.value = styles[line][key]; });
-    return row(label, select);
-  }
-
-  function swatches(key, label, colors) {
-    return row(label, ...Object.entries(colors).map(([name, color]) => {
-      const button = el("button", { type: "button", className: "nfd-swatch", title: name });
+  // A row of buttons that each show what they do. `draw` paints one, given its value.
+  function tiles(key, label, options, draw) {
+    const box = el("div", { className: "nfd-tiles" }, ...options.map(([name, value]) => {
+      const button = el("button", { type: "button", className: "nfd-tile", title: name });
       button.setAttribute("aria-label", `${label}: ${name}`);
-      button.style.background = color === "none"
-        ? "linear-gradient(to top right, #222 46%, #e33 46% 54%, #222 54%)" : color;
       button.dataset.key = key;
-      button.dataset.value = color;
-      refreshers.push(() => button.setAttribute("aria-pressed", String(styles[line][key] === color)));
+      button.dataset.value = value;
+      draw(button, value);
+      refreshers.push(() => button.setAttribute("aria-pressed", String(styles[line][key] === value)));
       return button;
     }));
+    return row(label, box);
+  }
+
+  const colorTiles = (key, label, colors) => tiles(key, label, Object.entries(colors), (button, color) => {
+    button.style.background = color === "none"
+      ? "linear-gradient(to top right, transparent 47%, #ff6b6b 47% 53%, transparent 53%)" : color;
+  });
+
+  // "Aa" in each option's own lettering.
+  const letterTiles = (key, label, options, property) =>
+    tiles(key, label, Object.entries(options).map(([value, [name]]) => [name, value]), (button, value) => {
+      button.textContent = "Aa";
+      button.classList.add(`nfd-tile-${key}`);
+      button.style[property] = options[value][1];
+    });
+
+  // A film-like view behind the preview: mountains at dusk, with light and dark parts to check the
+  // subtitles against.
+  function scene() {
+    const svg = (tag, attributes, ...children) => {
+      const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+      for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
+      node.append(...children);
+      return node;
+    };
+    const gradient = (tag, id, attributes, stops) => svg(tag, { id, ...attributes },
+      ...stops.map(([offset, color, opacity = 1]) => svg("stop", { offset, "stop-color": color, "stop-opacity": opacity })));
+    const down = { x1: 0, y1: 0, x2: 0, y2: 1 };
+    return svg("svg", { class: "nfd-scene", viewBox: "0 0 360 112", preserveAspectRatio: "xMidYMid slice", "aria-hidden": "true" },
+      svg("defs", {},
+        gradient("linearGradient", "nfd-sky", down, [[0, "#2b3a67"], [.35, "#7a5c86"], [.62, "#e08e79"], [.85, "#f8cf9a"]]),
+        gradient("radialGradient", "nfd-glow", {}, [[0, "#fff3d0", .9], [.15, "#ffe2a8", .55], [.4, "#ffd59a", .22], [.7, "#ffd59a", .06], [1, "#ffd59a", 0]]),
+        gradient("linearGradient", "nfd-far", down, [[0, "#8a6a8c"], [1, "#c98f8d"]]),
+        gradient("linearGradient", "nfd-middle", down, [[0, "#54496f"], [1, "#86647f"]]),
+        gradient("linearGradient", "nfd-near", down, [[0, "#262a48"], [1, "#151a30"]])),
+      svg("rect", { width: 360, height: 112, fill: "url(#nfd-sky)" }),
+      svg("circle", { cx: 316, cy: 42, r: 90, fill: "url(#nfd-glow)" }),
+      svg("circle", { cx: 316, cy: 42, r: 8, fill: "#fff6de" }),
+      svg("path", { fill: "url(#nfd-far)", d: "M0 74 L26 60 L44 66 L78 42 L98 54 L112 49 L146 70 L176 60 L204 72 L236 64 L268 73 L300 56 L322 64 L344 52 L360 60 V112 H0Z" }),
+      svg("path", { fill: "url(#nfd-middle)", d: "M0 72 L20 64 L52 82 L84 70 L118 88 L160 78 L196 90 L238 80 L276 88 L312 70 L336 78 L360 66 V112 H0Z" }),
+      svg("path", { fill: "url(#nfd-near)", d: "M0 90 C40 82 70 98 118 96 S200 104 240 98 S320 86 360 92 V112 H0Z" }));
   }
 
   // The settings page of the panel, as a list of nodes.
@@ -130,6 +162,12 @@ globalThis.nfdAppearance = ({ ext, el, onChange, canMove }) => {
       refreshers.push(() => button.setAttribute("aria-pressed", String(line === name)));
       return button;
     });
+    const group = (...rows) => el("div", { className: "nfd-group" }, ...rows);
+    const reset = el("button", { type: "button", className: "nfd-reset" });
+    refreshers.push(() => {
+      reset.textContent = `Reset ${line}`;
+      reset.disabled = Object.keys(PLAIN).every((key) => styles[line][key] === DEFAULTS[line][key]);
+    });
     const bold = el("input", { type: "checkbox" });
     bold.setAttribute("aria-label", "Bold");
     bold.addEventListener("change", () => change({ bold: bold.checked }));
@@ -141,19 +179,19 @@ globalThis.nfdAppearance = ({ ext, el, onChange, canMove }) => {
       }
     });
     const nodes = [
-      el("div", { className: "nfd-heading" }, el("h2", { textContent: "Subtitle appearance" }),
-        el("button", { type: "button", className: "nfd-reset", textContent: "Reset" })),
-      el("div", { className: "nfd-preview" }, samples.first, samples.second),
+      el("div", { className: "nfd-heading" },
+        el("h2", { className: "nfd-page-title", textContent: "Subtitle appearance" }), reset),
+      el("div", { className: "nfd-preview" }, scene(), samples.first, samples.second),
       el("div", { className: "nfd-tabs" }, ...tabs),
-      slider("size"),
-      swatches("color", "Text colour", COLORS),
-      swatches("background", "Background", BACKGROUNDS),
-      slider("opacity"),
-      choice("font", "Font", FONTS),
-      row("Bold", bold),
-      choice("edge", "Edge", EDGES),
-      slider("spacing"),
-      slider("height"),
+      group(
+        slider("size"),
+        colorTiles("color", "Text colour", COLORS),
+        letterTiles("font", "Font", FONTS, "fontFamily"),
+        row("Bold", bold),
+        letterTiles("edge", "Edge", EDGES, "textShadow"),
+      ),
+      group(colorTiles("background", "Background", BACKGROUNDS), slider("opacity")),
+      group(slider("spacing"), slider("height")),
     ];
     refreshers.forEach((refresh) => refresh());
     return nodes;
@@ -161,7 +199,7 @@ globalThis.nfdAppearance = ({ ext, el, onChange, canMove }) => {
 
   // Clicks reach the panel through content.js. Returns whether this one was ours.
   function click(target) {
-    if (target.classList.contains("nfd-swatch")) change({ [target.dataset.key]: target.dataset.value });
+    if (target.classList.contains("nfd-tile")) change({ [target.dataset.key]: target.dataset.value });
     else if (target.classList.contains("nfd-reset")) change({ ...DEFAULTS[line] });
     else if (target.classList.contains("nfd-tab")) { line = target.dataset.line; refreshers.forEach((refresh) => refresh()); }
     else return false;

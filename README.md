@@ -66,9 +66,14 @@ that the note type in the import window is your language's version of "Basic".
 
 ## Second subtitles
 
-On Netflix and YouTube you can show another language together with the first. Choose it in **Second
-subtitles** at the bottom of the panel, and next to it whether it goes under the first, above it, or at
-the top of the screen. The words to click are the ones in the first language.
+On Netflix and YouTube you can show another language together with the first. Choose it next to **Second**
+at the bottom of the panel, and its position next to it. The words to click are the ones in
+the first language.
+
+**Line by line** alternates the two: a row in the first language, the same row in the second, and so on.
+If the second has fewer rows, its words are shared out between them, so a row may not translate exactly
+the one above it. The other positions keep each language together: under the first, above it, or at the
+top of the screen.
 
 - The menu lists the subtitles the site has for that video, so it changes from title to title. Your
   choice is remembered, and comes back when a video has that language.
@@ -81,10 +86,10 @@ the top of the screen. The words to click are the ones in the first language.
 
 ## Subtitle appearance
 
-Click **Aa** at the bottom of the panel to change the text size, colours, background, font, edge, line
+Click **Appearance** at the bottom of the panel to change the text size, colours, background, font, edge, line
 spacing and height on the screen. The first and second subtitles have their own settings; the second
-start out smaller and greyer, so that the first stand out. Changes show straight away, and apply to all sites. **Reset** goes
-back to the site's own size and position.
+start out smaller and greyer, so that the first stand out. Changes show straight away, and apply to all
+sites. **Reset first** and **Reset second** undo the changes to that language.
 
 ## How common a word is, and its level
 

@@ -17,7 +17,7 @@ Let the viewer change how the clickable subtitles look, on every site.
 Show a second language together with the first, from the site's own subtitle tracks.
 
 - [x] Choose the second language, and turn it on or off quickly (Alt+S)
-- [x] Position: at the top of the screen, or line under line with the first (under or above it)
+- [x] Position: at the top of the screen, or line by line with the first (or all under or above it)
 - [x] Its own appearance settings, with all the options from step 1
 - [x] Defaults that keep a clear visual hierarchy: the second is smaller and greyer
 - [x] Words in the second language are not clickable: lookups follow the first language

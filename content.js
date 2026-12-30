@@ -38,17 +38,16 @@
   const pauseBox = el("input", { type: "checkbox", checked: true });
   const offlineText = el("span");
   const offlineButton = el("button", { type: "button", className: "nfd-offline-button" });
-  const appearanceButton = el("button", { type: "button", className: "nfd-appearance", textContent: "Aa",
-    title: "Subtitle appearance" });
-  appearanceButton.setAttribute("aria-label", "Subtitle appearance");
+  const appearanceButton = el("button", { type: "button", className: "nfd-appearance", textContent: "Appearance" });
   const panel = el("div", { id: "nfd-panel", hidden: true },
     el("div", { className: "nfd-bar" }, input, searchButton, savedButton, closeButton),
     body,
     recentBar,
-    el("div", { className: "nfd-options" }, languageSelect,
-      el("label", {}, pauseBox, "Pause on click"), appearanceButton),
-    el("div", { className: "nfd-options" }, offlineText, offlineButton));
-  const secondBox = el("div"); // holds the second line
+    el("div", { className: "nfd-footer" },
+      el("div", { className: "nfd-options" }, el("span", { className: "nfd-label", textContent: "First" }), languageSelect),
+      el("div", { className: "nfd-options" }, el("label", {}, pauseBox, "Pause on click"), appearanceButton),
+      el("div", { className: "nfd-options nfd-offline" }, offlineText, offlineButton)));
+  const secondBox = el("div"); // holds the second subtitles
   const root = el("div", { id: "nfd-root" }, lines, secondBox, panel);
 
   function message(text) {
@@ -66,6 +65,7 @@
 
   function closePanel() {
     panel.hidden = true;
+    lightWord(null);
     input.blur();
     queueSync();
     if (paused && paused.id === site.videoId?.()) paused.video.play().catch(() => {});
@@ -82,13 +82,18 @@
     if (!usage?.level && !usage?.rank && !usage?.listed) return [];
     const line = el("div", { className: "nfd-usage" });
     if (usage.level) {
-      line.append(el("span", {
+      const level = el("span", {
         className: "nfd-level",
         textContent: usage.estimated ? `roughly ${usage.level}` : usage.level,
         title: usage.estimated
           ? "Language level, estimated from how often the word is used in subtitles"
           : "Language level (CEFR), from A1 for beginners to C2",
-      }));
+      });
+      // How many of the six steps are filled in. An estimate such as "B1–B2" is fainter from B1 to B2.
+      const steps = ["A1", "A2", "B1", "B2", "C1", "C2"].flatMap((name, i) => (usage.level.includes(name) ? [i + 1] : []));
+      level.style.setProperty("--nfd-steps", steps[0] ?? 0);
+      level.style.setProperty("--nfd-steps-end", steps.at(-1) ?? 0);
+      line.append(level);
     }
     if (usage.rank) line.append(`${commonness(usage.rank)} (no. ${usage.rank.toLocaleString("en")})`);
     else if (usage.listed) line.append(`Not in the ${usage.listed.toLocaleString("en")} most common words`);
@@ -160,7 +165,7 @@
       return;
     }
     body.replaceChildren(
-      el("div", { className: "nfd-heading" }, el("h2", { textContent: "Saved words" }),
+      el("div", { className: "nfd-heading" }, el("h2", { className: "nfd-page-title", textContent: "Saved words" }),
         el("span", {},
           exportButton("csv", "CSV", "Save all languages as one file, for a spreadsheet"), " ",
           exportButton("anki", "Anki", "Save all languages as one file of Anki flashcards"))),
@@ -174,7 +179,7 @@
         return el("div", { className: "nfd-saved-row" },
           el("div", {}, word,
             el("span", { className: "nfd-note", textContent: [item.language, item.level].filter(Boolean).join(", ") }),
-            el("div", { textContent: item.meaning }),
+            el("div", { className: "nfd-meaning", textContent: item.meaning }),
             ...(item.sentence ? [el("div", { className: "nfd-example", textContent: item.sentence })] : [])),
           remove);
       }));
@@ -275,6 +280,7 @@
     const word = input.value.trim().toLocaleLowerCase();
     // Fixing a typo in a clicked word: it still belongs to the subtitle it came from.
     const fixing = current?.sentence && isCorrection(word, current.word.toLocaleLowerCase());
+    if (!fixing) lightWord(null);
     lookup(input.value, fixing ? { sentence: current.sentence, language: current.language } : {});
   }
 
@@ -504,8 +510,65 @@
 
   // Resized rows would overlap where the site had them, and second subtitles need room, so stack
   // rows that belong together again. The edge nearest the top or bottom of the video stays put.
-  // `second` is { height, position }, or null. Returns the new middles, the second line's last.
-  function stackRows(blocks, heights, area, second) {
+  // `second` is { heights, position }, or null. Returns the new middles, the second language's last.
+  function stackRows(blocks, groups, heights, area, second) {
+    const size = area.bottom - area.top;
+    const all = [...heights, ...(second?.heights ?? [])];
+    const extra = all.map((_, i) => i).slice(blocks.length); // the second language's places in `all`
+    const extraHeight = extra.reduce((sum, i) => sum + all[i], 0);
+    const middles = [];
+    const lowest = lowestOf(groups);
+    if (second && lowest) {
+      const { rows } = lowest;
+      if (second.position === "under") rows.push(...extra);
+      if (second.position === "above") rows.unshift(...extra);
+      if (second.position === "lines") lowest.rows = alternate(rows, extra);
+    }
+    let upperEnd = area.top + size * 0.04; // where a second line at the top can start
+    for (const { rows, top, bottom, middle } of groups) {
+      const total = rows.reduce((sum, i) => sum + all[i], 0);
+      const low = middle > (area.top + area.bottom) / 2;
+      let start = low ? bottom - total : top;
+      start -= size * appearance.styles.first.height / 100;
+      // Keep it on the video, unless the page is scrolled so far that the subtitles are off it.
+      if (middle > area.top && middle < area.bottom) {
+        start = Math.max(area.top, Math.min(start, area.bottom - total));
+      }
+      for (const i of rows) {
+        middles[i] = start + all[i] / 2;
+        start += all[i];
+      }
+      if (!low) upperEnd = Math.max(upperEnd, start);
+    }
+    if (second && middles[extra[0]] === undefined) {
+      const highest = area.bottom - extraHeight;
+      const start = second.position === "top"
+        ? upperEnd - size * appearance.styles.second.height / 100
+        // Nothing in the first language right now: stay where the last second line was.
+        : highest - (secondGap ?? 0.08) * size;
+      let top = Math.max(area.top, Math.min(start, highest));
+      for (const i of extra) {
+        middles[i] = top + all[i] / 2;
+        top += all[i];
+      }
+    } else if (second) {
+      secondGap = (area.bottom - middles.at(-1) - all.at(-1) / 2) / size;
+    }
+    return middles;
+  }
+
+  // First, second, first, second. With fewer rows in the second language, its last row still
+  // comes last: it belongs to everything above it.
+  function alternate(first, second) {
+    const skipped = Math.max(0, first.length - second.length);
+    return [...first.flatMap((row, i) => (i < skipped ? [row] : [row, second[i - skipped]])),
+      ...second.slice(first.length)].filter((row) => row !== undefined);
+  }
+
+  const lowestOf = (groups) => [...groups].sort((a, b) => b.middle - a.middle)[0];
+
+  // Rows that are directly above each other, from top to bottom.
+  function groupRows(blocks) {
     const left = (block) => (block.fromLeft ? block.x : block.x - block.width / 2);
     const groups = [];
     for (const i of [...blocks.keys()].sort((a, b) => blocks[a].y - blocks[b].y)) {
@@ -525,47 +588,11 @@
       group.middle = (group.top + group.bottom) / 2;
     }
 
-    const size = area.bottom - area.top;
-    const all = [...heights];
-    const extra = blocks.length; // the second line's place in `all`
-    const middles = [];
-    if (second) {
-      all.push(second.height);
-      const lowest = groups.toSorted((a, b) => b.middle - a.middle)[0];
-      if (lowest && second.position === "below") lowest.rows.push(extra);
-      if (lowest && second.position === "above") lowest.rows.unshift(extra);
-    }
-    let upperEnd = area.top + size * 0.04; // where a second line at the top can start
-    for (const { rows, top, bottom, middle } of groups) {
-      const total = rows.reduce((sum, i) => sum + all[i], 0);
-      const low = middle > (area.top + area.bottom) / 2;
-      let start = low ? bottom - total : top;
-      start -= size * appearance.styles.first.height / 100;
-      // Keep it on the video, unless the page is scrolled so far that the subtitles are off it.
-      if (middle > area.top && middle < area.bottom) {
-        start = Math.max(area.top, Math.min(start, area.bottom - total));
-      }
-      for (const i of rows) {
-        middles[i] = start + all[i] / 2;
-        start += all[i];
-      }
-      if (!low) upperEnd = Math.max(upperEnd, start);
-    }
-    if (second && middles[extra] === undefined) {
-      const highest = area.bottom - second.height;
-      const start = second.position === "top"
-        ? upperEnd - size * appearance.styles.second.height / 100
-        // Nothing in the first language right now: stay where the last second line was.
-        : highest - (secondGap ?? 0.08) * size;
-      middles[extra] = Math.max(area.top, Math.min(start, highest)) + second.height / 2;
-    } else if (second) {
-      secondGap = (area.bottom - middles[extra] - second.height / 2) / size;
-    }
-    return middles;
+    return groups;
   }
 
   // ---------- Second subtitles ----------
-  const secondLine = el("div", { className: "nfd-line nfd-second", dir: "auto", hidden: true });
+  let secondShown = ""; // the last text in the second language
   let secondGap = null; // from the bottom of the video, as part of its height
   let firstSize = null; // the site's own text size, to scale the second line by
   const secondText = () => {
@@ -573,19 +600,77 @@
     return video ? dual.textAt(video.currentTime) : "";
   };
 
-  // Fills in the second line and returns its height. Between two subtitles the last one stays,
-  // invisible, so that the words above it don't jump up and down.
-  function drawSecond(text, area, freeWidth) {
+  // Puts a line at x (its left edge or its middle), but within the free width.
+  function placeAcross(node, x, fromLeft, freeWidth) {
+    const width = node.offsetWidth;
+    // How much of the line is left of its x: only the edge of a background, or half of it.
+    const before = fromLeft ? parseFloat(getComputedStyle(node).paddingLeft) : width / 2;
+    const anchor = Math.max(before, Math.min(x, freeWidth - (width - before) - 12));
+    node.style.left = `${fromLeft ? anchor - before : anchor}px`;
+  }
+
+  // One block per row, so that the second language fits in between.
+  const splitRows = (blocks) => blocks.flatMap((block) => {
+    const rows = block.text.split("\n").map((text) => text.trim()).filter(Boolean);
+    const height = block.height / rows.length;
+    return rows.map((text, i) => ({ ...block, text, height, y: block.y - block.height / 2 + height * (i + 0.5) }));
+  });
+
+  // Automatic captions start at the left, so that words stay put as more are added. Together with a
+  // second language they look better centred. Rows that share their height with another stay put.
+  const centreRows = (blocks, area) => blocks.map((block) => {
+    if (!block.fromLeft) return block;
+    const alone = blocks.every((other) => other === block || Math.abs(other.y - block.y) > block.height / 2);
+    return { ...block, rolling: true, ...(alone && { fromLeft: false, x: Math.round(area.left + area.width / 2) }) };
+  });
+
+  // Breaks a text with fewer rows than the first language into as many, each getting a share of the
+  // words like that of the row above it.
+  function matchRows(text, first) {
+    const rows = text.split("\n");
+    const words = text.split(/\s+/);
+    if (rows.length >= first.length || words.length < first.length) return rows;
+    const total = first.reduce((sum, row) => sum + row.length, 0);
+    const length = words.join(" ").length;
+    const result = [];
+    let share = 0;
+    let used = 0;
+    first.forEach((row, i) => {
+      share += row.length / total;
+      const left = first.length - i - 1; // rows that still need a word
+      const taken = [];
+      while (words.length > left && (!taken.length || !left || used + words[0].length / 2 < share * length)) {
+        used += words[0].length + 1;
+        taken.push(words.shift());
+      }
+      result.push(taken.join(" "));
+    });
+    return result;
+  }
+
+  // Draws the second language and returns the heights of its rows. Between two subtitles the last
+  // one stays, invisible, so that the words around it don't jump up and down.
+  function drawSecond(text, blocks, group, area, freeWidth) {
+    if (text) secondShown = text;
+    const between = dual.position === "lines" && group;
+    const first = between ? group.rows.map((i) => blocks[i]) : [];
+    // Automatic captions show an older row above the current one, so there's nothing to share out.
+    const rows = !between ? [secondShown] : first.some((block) => block.rolling) ? secondShown.split("\n")
+      : matchRows(secondShown, first.map((block) => block.text));
+    while (secondBox.children.length > rows.length) secondBox.lastChild.remove();
+    while (secondBox.children.length < rows.length) {
+      secondBox.append(el("div", { className: "nfd-line nfd-second", dir: "auto" }));
+    }
     const size = (firstSize ?? (area.bottom - area.top) * 0.045) * appearance.styles.second.size / 100;
-    secondLine.hidden = false;
-    secondLine.style.visibility = text ? "" : "hidden";
-    if (text) secondLine.textContent = text;
-    else if (!secondLine.textContent) secondLine.textContent = " ";
-    secondLine.style.fontSize = `${size}px`;
-    secondLine.style.maxWidth = `${Math.min(freeWidth, area.width) * 0.95}px`;
-    const half = secondLine.offsetWidth / 2;
-    secondLine.style.left = `${Math.max(half, Math.min(area.left + area.width / 2, freeWidth - half - 12))}px`;
-    return secondLine.offsetHeight;
+    const middle = between && !first[0].fromLeft ? first[0].x : area.left + area.width / 2;
+    return [...secondBox.children].map((node, i) => {
+      node.style.visibility = text ? "" : "hidden";
+      if (node.textContent !== (rows[i] || " ")) node.textContent = rows[i] || " ";
+      node.style.fontSize = `${size}px`;
+      node.style.maxWidth = `${Math.min(freeWidth, area.width) * 0.95}px`;
+      placeAcross(node, middle, false, freeWidth);
+      return node.offsetHeight;
+    });
   }
 
   function sync() {
@@ -599,7 +684,8 @@
       lastSignature = "";
       lines.replaceChildren();
       shownLines = [];
-      secondLine.hidden = true;
+      secondBox.replaceChildren();
+      secondShown = "";
       return;
     }
     if (pressingWord) return; // a word that moves mid-click would lose the click
@@ -614,7 +700,7 @@
       return;
     }
 
-    const blocks = (site.wholeBlocks ? wholeBlocks() : textRows()).filter((block) => block.text);
+    let blocks = (site.wholeBlocks ? wholeBlocks() : textRows()).filter((block) => block.text);
 
     // With nothing readable (e.g. picture-based subtitles) leave the site's own visible.
     document.documentElement.classList.toggle("nfd-active", blocks.length > 0);
@@ -624,6 +710,8 @@
     const visibleArea = appearance.movesRows || dual.active ? videoArea() : null;
     const area = visibleArea && visibleArea.bottom > visibleArea.top ? visibleArea : null;
     const second = dual.active && area ? secondText() : null; // "" between two subtitles
+    if (second !== null) blocks = centreRows(blocks, area);
+    if (second !== null && dual.position === "lines") blocks = splitRows(blocks);
     if (blocks.length) firstSize = Math.max(...blocks.map((block) => block.size));
     const signature = JSON.stringify([settings.language, blocks, freeWidth, appearance.styles, area,
       second, dual.position]);
@@ -638,18 +726,18 @@
       node.style.top = `${y}px`;
       node.style.fontSize = `${scaled}px`;
       node.style.maxWidth = `${Math.min(freeWidth, area?.width ?? Infinity) * 0.95}px`;
-      const width = node.offsetWidth;
-      // How much of the line is left of its x: only the edge of a background, or half of it.
-      const before = fromLeft ? parseFloat(getComputedStyle(node).paddingLeft) : width / 2;
-      const anchor = Math.max(before, Math.min(x, freeWidth - (width - before) - 12));
-      node.style.left = `${fromLeft ? anchor - before : anchor}px`;
+      placeAcross(node, x, fromLeft, freeWidth);
     });
-    secondLine.hidden = second === null;
+    if (second === null) secondBox.replaceChildren();
     if (area) {
-      const extra = second === null ? null : { height: drawSecond(second, area, freeWidth), position: dual.position };
-      const middles = stackRows(blocks, shownLines.map(({ node }) => node.offsetHeight), area, extra);
-      shownLines.forEach(({ node }, i) => { node.style.top = `${middles[i]}px`; });
-      if (extra) secondLine.style.top = `${middles.at(-1)}px`;
+      const groups = groupRows(blocks);
+      const extra = second === null ? null : {
+        heights: drawSecond(second, blocks, lowestOf(groups), area, freeWidth), position: dual.position,
+      };
+      const middles = stackRows(blocks, groups, shownLines.map(({ node }) => node.offsetHeight), area, extra);
+      [...shownLines.map(({ node }) => node), ...secondBox.children].forEach((node, i) => {
+        node.style.top = `${middles[i]}px`;
+      });
     }
   }
 
@@ -667,8 +755,7 @@
     canMove: (line) => line === "first" || dual.position === "top", // otherwise it follows the first
   });
   const dual = globalThis.nfdDual({ ext, el, site, onChange: queueSync });
-  secondBox.append(secondLine);
-  panel.lastChild.before(...dual.controls);
+  languageSelect.parentNode.after(...dual.controls);
   // Subtitle changes in the second language don't show up as changes to the page.
   let lastSecond = "";
   setInterval(() => {
@@ -677,6 +764,14 @@
   }, 80);
 
   // ---------- Events ----------
+  // The word being looked up stays lit in the subtitle.
+  let litWord = null;
+  function lightWord(node) {
+    litWord?.classList.remove("nfd-lit");
+    litWord = node;
+    litWord?.classList.add("nfd-lit");
+  }
+
   function handleClick(target) {
     if (target.closest(".nfd-word")) {
       if (settings.pause) {
@@ -684,9 +779,11 @@
         if (video) { video.pause(); paused = { video, id: site.videoId?.() }; }
       }
       const sentence = shownLines.map((line) => line.text).join(" ").replace(/\s+/g, " ");
+      lightWord(target.closest(".nfd-word"));
       lookup(target.textContent, { sentence });
     } else if (target.closest(".nfd-saved-word")) {
       const item = savedRows.get(target);
+      lightWord(null);
       lookup(item.word, item);
     } else if (target.closest(".nfd-remove")) {
       removeOrRestore(target);
@@ -695,12 +792,15 @@
     } else if (target === saveButton) {
       toggleSaved();
     } else if (target === savedButton) {
+      lightWord(null);
       showSaved();
     } else if (target.closest(".nfd-recent-word")) {
+      lightWord(null);
       lookup(target.textContent);
     } else if (target === offlineButton) {
       handleOfflineButton();
     } else if (target === appearanceButton) {
+      lightWord(null);
       showAppearance();
     } else if (appearance.click(target)) {
       // handled there
