@@ -21,7 +21,7 @@ subscription and something is wrong there, please open an issue.
 
 Chrome may show a warning about `background.scripts`. That key is for Firefox and is harmless.
 
-**Firefox** (128+)
+**Firefox** (140+)
 1. Open `about:debugging#/runtime/this-firefox`.
 2. Click **Load Temporary Add-on** and choose `manifest.json`.
 3. If nothing happens on a site, open `about:addons`, select the extension, and allow that site

@@ -74,20 +74,15 @@ agreements and the final submit are yours to do.
 
 ### Before the first upload
 
-- [ ] Draw an icon. There is none yet. Chrome requires a 128×128 PNG inside the extension, with the
-      drawing itself about 96×96. Add it to `manifest.json` under `icons`, with 16, 32 and 48 as well.
-- [ ] Choose the final Firefox ID in `manifest.json` (now `subtitle-dictionary@local.extension`). It
-      identifies the add-on for good, so don't change it after publishing. Changing it now also starts
-      your own copy with an empty word list.
-- [ ] Raise the minimum Firefox version from 128 to 140. The extension sends looked-up words to
-      Wiktionary, and older versions can't show Firefox's built-in notice about that; without it we would
-      have to build our own. For Firefox on Android it would be 142, but it has never been tested there.
-- [ ] Check the data declared in `manifest.json` (now `websiteContent`). Words typed in the search box are
-      sent too, so see whether `searchTerms` belongs there.
-- [ ] Write a privacy policy and put it online, for example on GitHub. It should say: looked-up words go
-      to Wiktionary, dictionaries are downloaded from Hugging Face, saved words stay on the computer, and
-      nothing goes to us.
-- [ ] Credit the sources in the store description: Wiktionary, and the word lists in `data/README.md`.
+- [x] Icon, in `icons/`. The drawings are `store/icon.svg` and, for 16 and 32 pixels, `store/icon-small.svg`.
+- [x] Final Firefox ID: `wait-what-subtitles@extension`. It identifies the add-on for good, so don't
+      change it after publishing.
+- [x] Minimum Firefox version 140, the first with Firefox's built-in notice about data sent. For Firefox on
+      Android it would be 142, but it has never been tested there.
+- [x] Data declared in `manifest.json`: `websiteContent` for clicked words, `searchTerms` for typed ones.
+- [x] Privacy policy, in `PRIVACY.md`, and the text for both stores, with credits, in `store/listing.md`.
+- [x] Push to GitHub, so that the link to the privacy policy works.
+- [ ] Turn on 2-Step Verification for the Google account. Chrome doesn't let you publish without it.
 - [ ] Take screenshots, 1280×800. One is required and five is the most Chrome shows. Use a video you have
       the right to show, not a Netflix film.
 - [ ] Try it once from a clean install in both browsers.
@@ -98,7 +93,7 @@ Raise `version` in `manifest.json` for every upload, commit, then run this in th
 only what is committed, without the notes:
 
 ```bash
-git archive --format=zip -o ../wait-what.zip HEAD ":(exclude)README.md" ":(exclude)NEXT STEPS.md" ":(exclude)PRODUCT.md" ":(exclude).gitignore"
+git archive --format=zip -o ../wait-what.zip HEAD ":(exclude)README.md" ":(exclude)NEXT STEPS.md" ":(exclude)PRODUCT.md" ":(exclude).gitignore" ":(exclude)PRIVACY.md" ":(exclude)store"
 ```
 
 The same file works for both stores. To run Mozilla's checks on it first:
