@@ -1,50 +1,38 @@
 // How our subtitles look, with separate settings for the first and the second line (dual.js).
 globalThis.nfdAppearance = ({ ext, el, onChange, canMove }) => {
   const PLAIN = { // the look in content.css
-    size: 100, color: "#ffffff", background: "none", opacity: 75, font: "default", bold: false,
-    edge: "shadow", spacing: 130, height: 0,
+    size: 100, shade: 0, background: "none", opacity: 75, spacing: 130, height: 0,
   };
   const DEFAULTS = {
     first: PLAIN,
-    second: { ...PLAIN, size: 75, color: "#c8c8c8" }, // quieter, so that the first line stands out
+    second: { ...PLAIN, size: 75, shade: 20 }, // quieter, so that the first line stands out
   };
-  const COLORS = {
-    White: "#ffffff", "Light grey": "#c8c8c8", Yellow: "#ffe45c", Cyan: "#7fe9ff", Green: "#8df08d", Black: "#000000",
-  };
-  const BACKGROUNDS = { None: "none", Black: "#000000", Grey: "#3c3c3c", Blue: "#10264f", White: "#ffffff" };
-  const FONTS = {
-    default: ["Default", ""],
-    sans: ["Sans-serif", "Verdana, Arial, sans-serif"],
-    serif: ["Serif", "Georgia, 'Times New Roman', serif"],
-    mono: ["Typewriter", "Menlo, Consolas, 'Courier New', monospace"],
-    rounded: ["Rounded", "ui-rounded, 'Arial Rounded MT Bold', 'Trebuchet MS', sans-serif"],
-  };
-  const outline = [[1, 0], [-1, 0], [0, 1], [0, -1], [.7, .7], [-.7, .7], [.7, -.7], [-.7, -.7]]
-    .map(([x, y]) => `${x * 0.07}em ${y * 0.07}em 0 var(--nfd-edge)`).join(", ");
-  const EDGES = { shadow: ["Shadow", ""], outline: ["Outline", outline], none: ["None", "none"] };
+  const BACKGROUNDS = { None: "none", Black: "#000000", White: "#ffffff" };
   const SLIDERS = {
-    size: ["Text size", 50, 250, 10, "%"],
-    opacity: ["Background strength", 10, 100, 5, "%", "Strength"],
-    spacing: ["Line spacing", 100, 200, 10, "%"],
-    height: ["Move up or down", -20, 60, 2, "%", "Move up"],
+    size: ["Text size", 20, 180, 5],
+    shade: ["Text colour", 0, 100, 5], // from white to black
+    opacity: ["Strength", 10, 100, 5], // of the background
+    spacing: ["Line spacing", 100, 200, 10],
+    height: ["Move up or down", -20, 60, 2],
   };
 
   const styles = { first: { ...DEFAULTS.first }, second: { ...DEFAULTS.second } };
-  let line = "first"; // the one being edited
 
   function use(stored) {
     for (const name of Object.keys(styles)) styles[name] = checked(stored?.[name], DEFAULTS[name]);
   }
 
   function checked(stored, defaults) {
-    const next = { ...defaults, ...stored };
+    // Only the settings we still have: earlier versions also saved fonts, edges and other colours.
+    const next = Object.fromEntries(Object.keys(defaults).map((key) => [key, stored?.[key] ?? defaults[key]]));
     for (const [key, [, min, max]] of Object.entries(SLIDERS)) {
       next[key] = Number.isFinite(next[key]) ? Math.min(max, Math.max(min, next[key])) : defaults[key];
     }
-    if (!Object.hasOwn(FONTS, next.font)) next.font = defaults.font;
-    if (!Object.hasOwn(EDGES, next.edge)) next.edge = defaults.edge;
+    if (!Object.values(BACKGROUNDS).includes(next.background)) next.background = defaults.background;
     return next;
   }
+
+  const grey = (shade) => `#${Math.round(255 * (1 - shade / 100)).toString(16).padStart(2, "0").repeat(3)}`;
 
   // An empty value removes the property, which leaves the look in content.css.
   function apply(node, name) {
@@ -53,20 +41,18 @@ globalThis.nfdAppearance = ({ ext, el, onChange, canMove }) => {
     const changed = (key, value) => (style[key] === PLAIN[key] ? "" : value);
     const alpha = Math.round(style.opacity * 2.55).toString(16).padStart(2, "0");
     const hasBackground = style.background !== "none";
-    set("--nfd-color", changed("color", style.color));
+    set("--nfd-color", changed("shade", grey(style.shade)));
     set("--nfd-background", hasBackground ? style.background + alpha : "");
     set("--nfd-padding", hasBackground ? "0 .35em" : "");
-    set("--nfd-font", FONTS[style.font][1]);
-    set("--nfd-weight", style.bold ? "700" : "");
     set("--nfd-spacing", changed("spacing", String(style.spacing / 100)));
-    set("--nfd-shadow", EDGES[style.edge][1]);
-    set("--nfd-edge", style.color === "#000000" ? "#fff" : "#000");
+    // Dark text needs a light shadow to stand out from the picture.
+    set("--nfd-shadow", style.shade > 50 ? "0 0 4px #fff, 0 0 8px #fff, 1px 1px 2px #fff" : "");
   }
 
   // ---------- Settings ----------
   let saveTimer;
   let refreshers = [];
-  function change(values) {
+  function change(line, values) {
     Object.assign(styles[line], values);
     refreshers.forEach((refresh) => refresh());
     onChange();
@@ -78,49 +64,43 @@ globalThis.nfdAppearance = ({ ext, el, onChange, canMove }) => {
     return el("div", { className: "nfd-setting" }, el("span", { textContent: label }), ...controls);
   }
 
-  function slider(key) {
-    const [label, min, max, step, unit, short = label] = SLIDERS[key];
-    const input = el("input", { type: "range", min, max, step });
-    input.setAttribute("aria-label", label);
+  function slider(line, key) {
+    const [label, min, max, step] = SLIDERS[key];
+    const input = el("input", { type: "range", min, max, step, className: `nfd-slide-${key}` });
+    input.setAttribute("aria-label", `${key === "opacity" ? "Background strength" : label}, ${line} subtitles`);
+    input.addEventListener("input", () => change(line, { [key]: Number(input.value) }));
     const value = el("span", { className: "nfd-value" });
-    input.addEventListener("input", () => change({ [key]: Number(input.value) }));
-    const node = row(short, input, value);
+    const node = row(label, input, ...(key === "shade" ? [] : [value]));
     refreshers.push(() => {
       const style = styles[line];
       input.value = style[key];
-      value.textContent = `${key === "height" && style[key] > 0 ? "+" : ""}${style[key]}${unit}`;
+      value.textContent = `${key === "height" && style[key] > 0 ? "+" : ""}${style[key]}%`;
+      if (key === "shade") {
+        input.style.setProperty("--nfd-shade", grey(style.shade));
+        input.setAttribute("aria-valuetext", { 0: "White", 100: "Black" }[style.shade] ?? `Grey, ${style.shade}% black`);
+      }
       if (key === "opacity") node.hidden = style.background === "none";
       if (key === "height") node.hidden = !canMove(line);
     });
     return node;
   }
 
-  // A row of buttons that each show what they do. `draw` paints one, given its value.
-  function tiles(key, label, options, draw) {
-    const box = el("div", { className: "nfd-tiles" }, ...options.map(([name, value]) => {
+  const backgrounds = (line) => row("Background",
+    el("div", { className: "nfd-tiles" }, ...Object.entries(BACKGROUNDS).map(([name, value]) => {
       const button = el("button", { type: "button", className: "nfd-tile", title: name });
-      button.setAttribute("aria-label", `${label}: ${name}`);
-      button.dataset.key = key;
+      button.setAttribute("aria-label", `Background, ${line} subtitles: ${name}`);
+      button.dataset.line = line;
       button.dataset.value = value;
-      draw(button, value);
-      refreshers.push(() => button.setAttribute("aria-pressed", String(styles[line][key] === value)));
+      button.style.background = value === "none"
+        ? "linear-gradient(to top right, transparent 47%, #ff6b6b 47% 53%, transparent 53%)" : value;
+      refreshers.push(() => button.setAttribute("aria-pressed", String(styles[line].background === value)));
       return button;
-    }));
-    return row(label, box);
-  }
+    })));
 
-  const colorTiles = (key, label, colors) => tiles(key, label, Object.entries(colors), (button, color) => {
-    button.style.background = color === "none"
-      ? "linear-gradient(to top right, transparent 47%, #ff6b6b 47% 53%, transparent 53%)" : color;
-  });
-
-  // "Aa" in each option's own lettering.
-  const letterTiles = (key, label, options, property) =>
-    tiles(key, label, Object.entries(options).map(([value, [name]]) => [name, value]), (button, value) => {
-      button.textContent = "Aa";
-      button.classList.add(`nfd-tile-${key}`);
-      button.style[property] = options[value][1];
-    });
+  const section = (line, title) => el("section", { className: "nfd-section" },
+    el("h3", { textContent: title }),
+    slider(line, "size"), slider(line, "shade"), backgrounds(line), slider(line, "opacity"),
+    slider(line, "spacing"), slider(line, "height"));
 
   // A film-like view behind the preview: mountains at dusk, with light and dark parts to check the
   // subtitles against.
@@ -156,23 +136,10 @@ globalThis.nfdAppearance = ({ ext, el, onChange, canMove }) => {
       first: el("div", { className: "nfd-line nfd-sample", textContent: "The first subtitles" }),
       second: el("div", { className: "nfd-line nfd-sample", textContent: "The second subtitles" }),
     };
-    const tabs = Object.entries({ first: "First", second: "Second" }).map(([name, textContent]) => {
-      const button = el("button", { type: "button", className: "nfd-tab", textContent });
-      button.dataset.line = name;
-      refreshers.push(() => button.setAttribute("aria-pressed", String(line === name)));
-      return button;
-    });
-    const group = (...rows) => el("div", { className: "nfd-group" }, ...rows);
-    const reset = el("button", { type: "button", className: "nfd-reset" });
+    const reset = el("button", { type: "button", className: "nfd-reset", textContent: "Reset" });
     refreshers.push(() => {
-      reset.textContent = `Reset ${line}`;
-      reset.disabled = Object.keys(PLAIN).every((key) => styles[line][key] === DEFAULTS[line][key]);
-    });
-    const bold = el("input", { type: "checkbox" });
-    bold.setAttribute("aria-label", "Bold");
-    bold.addEventListener("change", () => change({ bold: bold.checked }));
-    refreshers.push(() => {
-      bold.checked = styles[line].bold;
+      reset.disabled = Object.keys(styles).every((line) =>
+        Object.keys(PLAIN).every((key) => styles[line][key] === DEFAULTS[line][key]));
       for (const [name, sample] of Object.entries(samples)) {
         apply(sample, name);
         sample.style.fontSize = `${20 * styles[name].size / 100}px`;
@@ -182,16 +149,8 @@ globalThis.nfdAppearance = ({ ext, el, onChange, canMove }) => {
       el("div", { className: "nfd-heading" },
         el("h2", { className: "nfd-page-title", textContent: "Subtitle appearance" }), reset),
       el("div", { className: "nfd-preview" }, scene(), samples.first, samples.second),
-      el("div", { className: "nfd-tabs" }, ...tabs),
-      group(
-        slider("size"),
-        colorTiles("color", "Text colour", COLORS),
-        letterTiles("font", "Font", FONTS, "fontFamily"),
-        row("Bold", bold),
-        letterTiles("edge", "Edge", EDGES, "textShadow"),
-      ),
-      group(colorTiles("background", "Background", BACKGROUNDS), slider("opacity")),
-      group(slider("spacing"), slider("height")),
+      section("first", "First subtitles"),
+      section("second", "Second subtitles"),
     ];
     refreshers.forEach((refresh) => refresh());
     return nodes;
@@ -199,9 +158,8 @@ globalThis.nfdAppearance = ({ ext, el, onChange, canMove }) => {
 
   // Clicks reach the panel through content.js. Returns whether this one was ours.
   function click(target) {
-    if (target.classList.contains("nfd-tile")) change({ [target.dataset.key]: target.dataset.value });
-    else if (target.classList.contains("nfd-reset")) change({ ...DEFAULTS[line] });
-    else if (target.classList.contains("nfd-tab")) { line = target.dataset.line; refreshers.forEach((refresh) => refresh()); }
+    if (target.classList.contains("nfd-tile")) change(target.dataset.line, { background: target.dataset.value });
+    else if (target.classList.contains("nfd-reset")) for (const line of Object.keys(styles)) change(line, DEFAULTS[line]);
     else return false;
     return true;
   }
@@ -223,7 +181,7 @@ globalThis.nfdAppearance = ({ ext, el, onChange, canMove }) => {
     // Whether the first line's rows need new positions, or can stay exactly where the site has them.
     get movesRows() {
       return styles.first.background !== "none"
-        || ["size", "spacing", "height", "font", "bold"].some((key) => styles.first[key] !== PLAIN[key]);
+        || ["size", "spacing", "height"].some((key) => styles.first[key] !== PLAIN[key]);
     },
   };
 };

@@ -86,10 +86,11 @@ top of the screen.
 
 ## Subtitle appearance
 
-Click **Appearance** at the bottom of the panel to change the text size, colours, background, font, edge, line
-spacing and height on the screen. The first and second subtitles have their own settings; the second
-start out smaller and greyer, so that the first stand out. Changes show straight away, and apply to all
-sites. **Reset first** and **Reset second** undo the changes to that language.
+Click **Appearance** at the bottom of the panel to change the text size, the text colour (from white to
+black), the background (none, black or white), the line spacing and the height on the screen. The first and
+second subtitles have their own settings, one below the other; the second start out smaller and greyer, so
+that the first stand out. Changes show straight away, and apply to all sites. **Reset** undoes the changes to
+both.
 Click **Appearance** again to go back to the word you were reading.
 
 ## How common a word is, and its level

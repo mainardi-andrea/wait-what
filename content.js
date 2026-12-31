@@ -30,6 +30,10 @@
   closeButton.setAttribute("aria-label", "Close dictionary");
   const savedButton = el("button", { type: "button", title: "Saved words" });
   const body = el("div", { className: "nfd-body" });
+  // Browsers on a Mac hide their scrollbar until you scroll, so nothing would show that there is more
+  // below. This one stays visible. As a slider, it can be dragged without handling the presses ourselves.
+  const scrollbar = el("input", { type: "range", min: 0, step: "any", className: "nfd-scroll", tabIndex: -1 });
+  scrollbar.setAttribute("aria-hidden", "true"); // the page itself can be scrolled
   const recentBar = el("div", { className: "nfd-recent", hidden: true });
   const autoOption = el("option", { value: "auto", textContent: "Auto-detect" });
   const languageSelect = el("select", { title: "Subtitle language" }, autoOption,
@@ -41,7 +45,7 @@
   const appearanceButton = el("button", { type: "button", className: "nfd-appearance", textContent: "Appearance" });
   const panel = el("div", { id: "nfd-panel", hidden: true },
     el("div", { className: "nfd-bar" }, input, searchButton, savedButton, closeButton),
-    body,
+    el("div", { className: "nfd-page" }, body, scrollbar),
     recentBar,
     el("div", { className: "nfd-footer" },
       el("div", { className: "nfd-options" }, el("span", { className: "nfd-label", textContent: "First" }), languageSelect),
@@ -49,6 +53,20 @@
       el("div", { className: "nfd-options nfd-offline" }, offlineText, offlineButton)));
   const secondBox = el("div"); // holds the second subtitles
   const root = el("div", { id: "nfd-root" }, lines, secondBox, panel);
+
+  function measureScroll() {
+    const { clientHeight, scrollHeight } = body;
+    scrollbar.hidden = scrollHeight - clientHeight <= 1;
+    if (scrollbar.hidden) return;
+    scrollbar.max = scrollHeight - clientHeight;
+    scrollbar.value = body.scrollTop;
+    scrollbar.style.setProperty("--nfd-thumb", `${Math.max(32, clientHeight * clientHeight / scrollHeight)}px`);
+  }
+  scrollbar.addEventListener("input", () => { body.scrollTop = Number(scrollbar.value); });
+  body.addEventListener("scroll", () => { scrollbar.value = body.scrollTop; }, { passive: true });
+  new ResizeObserver(measureScroll).observe(body);
+  new MutationObserver(measureScroll)
+    .observe(body, { childList: true, subtree: true, characterData: true, attributes: true });
 
   function message(text) {
     body.replaceChildren(el("p", { textContent: text }));

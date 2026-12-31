@@ -36,7 +36,7 @@ KEEP AND STUDY
 
 WATCH
 • Show subtitles in a second language together with the first, on Netflix and YouTube
-• Change the size, colours, font, background and position of the subtitles
+• Change the size, shade, background, spacing and position of the subtitles
 • Download a dictionary to look words up without a connection
 
 LANGUAGES

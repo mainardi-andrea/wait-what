@@ -7,8 +7,9 @@ The next features, in order. Boxes marked **Find out** are questions to settle b
 Let the viewer change how the clickable subtitles look, on every site.
 
 - [x] Text size: smaller or bigger than the site's own size, as a percentage (100% = default)
-- [x] Background: none, or a colour with adjustable opacity
-- [x] Also: text colour, font, bold, outline or shadow, space between lines, height on the screen
+- [x] Background: none, black or white, with adjustable opacity
+- [x] Also: text from white to black, space between lines, height on the screen
+- [x] Simplified: both languages on one page, without fonts, bold, edges and other colours
 - [x] A live preview, and a button to go back to the defaults
 - [x] Remember the settings, the same on all sites
 
