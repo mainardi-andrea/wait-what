@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 280">
+  <!-- Chrome's small promotional image: the logo at full width, with the whole name in the same lettering. -->
+  <path fill="#18191b" d="M0 0h440v140H0z"/>
+  <path fill="#ffe629" d="M0 140h440v140H0z"/>
+  <clipPath id="w1"><path d="M4 29h171v78h-171z"/></clipPath><path d="M34.18 14L64.09 110L89.5 41.48L114.91 110L144.82 14" fill="none" stroke="#edeef0" stroke-width="22" stroke-miterlimit="10" clip-path="url(#w1)"/>
+  <path d="M163 77a19 19 0 1 1 38 0a19 19 0 1 1-38 0M204 47V107" fill="none" stroke="#edeef0" stroke-width="22"/>
+  <path d="M235 49V107M235 23v17" fill="none" stroke="#edeef0" stroke-width="22"/>
+  <path d="M278 29V107" fill="none" stroke="#edeef0" stroke-width="22"/><path d="M255 47h46v18h-46z" fill="#edeef0"/>
+  <path d="M310 87.64h22V107l-12.1 18.7h-12.1l8.8-18.7h-8.8z" fill="#edeef0"/>
+  <clipPath id="w2"><path d="M4 172h171v78h-171z"/></clipPath><path d="M34.18 157L64.09 253L89.5 184.48L114.91 253L144.82 157" fill="none" stroke="#18191b" stroke-width="22" stroke-miterlimit="10" clip-path="url(#w2)"/>
+  <path d="M169 172V250M169 218.5a17.5 17.5 0 0 1 35 0V250" fill="none" stroke="#18191b" stroke-width="22"/>
+  <path d="M235 220a19 19 0 1 1 38 0a19 19 0 1 1-38 0M276 190V250" fill="none" stroke="#18191b" stroke-width="22"/>
+  <path d="M319 172V250" fill="none" stroke="#18191b" stroke-width="22"/><path d="M296 190h46v18h-46z" fill="#18191b"/>
+  <path d="M362 201.08v-1.5a19.83 14.81 0 1 1 19.83 14.81v11" fill="none" stroke="#18191b" stroke-width="22" stroke-linejoin="round"/><path d="M370.83 232.4h22V250h-22z" fill="#18191b"/>
+</svg>

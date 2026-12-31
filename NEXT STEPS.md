@@ -129,7 +129,7 @@ minimum; the third says Firefox ignores Chrome's `service_worker` key, which is 
    The account's email can't be changed later, so Google suggests a separate one.
 2. In the [dashboard](https://chrome.google.com/webstore/devconsole), choose **Add new item** and upload
    the zip.
-3. **Store listing:** description, icon, screenshots, and preferably a 440×280 promotional image.
+3. **Store listing:** description, icon, screenshots, and the 440×280 promotional image, `store/promo.png`.
 4. **Privacy:** describe the single purpose (look up words from video subtitles), and justify each
    permission:
    - `storage` and `unlimitedStorage`: settings, saved words and downloaded dictionaries

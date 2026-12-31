@@ -1,6 +1,15 @@
+<img src="store/icon.svg" alt="Wait, What? logo" width="96" height="96">
+
 # Wait, What?
 
-Click a word in the subtitles to pause the video and see its definition in a side panel.
+Click a word in the subtitles to pause the video and see its definition in a side panel. A browser
+extension for Firefox and Chrome, for learning a language from what you watch.
+
+- Definitions with examples, how common the word is, and its level from A1 to C2
+- Saved words, kept with the subtitle they came from, as files for spreadsheets and Anki
+- Subtitles in two languages at once, on Netflix and YouTube
+- Dictionaries you can download, to look words up offline
+- Free and open source, with no account, adverts or tracking
 
 Works on:
 
@@ -13,9 +22,16 @@ Works on:
 Prime Video and MUBI have only been tested on mock pages, not on the real sites. If you have a
 subscription and something is wrong there, please open an issue.
 
+It understands subtitles in 25 languages: Arabic, Chinese, Czech, Danish, Dutch, English, Finnish, French,
+German, Greek, Hebrew, Hindi, Hungarian, Italian, Japanese, Korean, Norwegian Bokmål, Polish, Portuguese,
+Romanian, Russian, Spanish, Swedish, Turkish and Ukrainian. Definitions are always in English.
+
 ## Install
 
-**Chrome / Edge / Brave** (121+)
+It isn't in the browser stores yet. Until then, [download the code](https://github.com/mainardi-andrea/wait-what/archive/refs/heads/main.zip),
+unzip it, and load the folder yourself:
+
+**Chrome / Edge / Brave** (124+)
 1. Open `chrome://extensions` and turn on **Developer mode**.
 2. Click **Load unpacked** and choose this folder.
 
@@ -43,7 +59,7 @@ Reload any video tab that was already open.
 - To look up any word, type it in the box at the top and press Enter or click **Search**. If a subtitle
   has a typo, click the word, correct it there and search again.
 - The subtitle language is detected from the subtitles. If it's wrong, choose the language at the
-  bottom of the panel; choose **Auto-detect** to go back. Definitions are always in English.
+  bottom of the panel; choose **Auto-detect** to go back.
 - Click **☆ Save** next to a word to keep it with its meaning and the subtitle it came from. The **★**
   button at the top lists your saved words. **CSV** and **Anki** there save them all as one
   file.
@@ -132,5 +148,22 @@ the first rule in `content.css`, and an entry under `content_scripts` in `manife
 For second subtitles it also needs a script in `page/` that lists the site's subtitle tracks and loads
 one, like `page/netflix.js`, and `tracks: true` in its `sites/` file.
 
+## Privacy
+
 Without a downloaded dictionary, looked-up words are sent to Wiktionary, which supplies the
-definitions (CC BY-SA). With one, only words it does not contain are sent.
+definitions. With one, only words it does not contain are sent. Saved words and settings stay on your
+computer, and nothing is sent to the developer. The details are in the [privacy policy](PRIVACY.md).
+
+## Problems and ideas
+
+[Open an issue](https://github.com/mainardi-andrea/wait-what/issues). For a problem, say which site and
+browser it was on. Planned features are in [NEXT STEPS.md](NEXT%20STEPS.md).
+
+## Licence and credits
+
+The code is under the [GNU General Public License 3.0](LICENSE). Definitions come from
+[Wiktionary](https://en.wiktionary.org/) (CC BY-SA 4.0), and the word lists from the sources in
+[data/README.md](data/README.md). The panel's colours are from
+[Radix Colors](https://www.radix-ui.com/colors) (MIT).
+
+Not affiliated with Netflix, YouTube, Amazon, MUBI, Wiktionary or Anki.
